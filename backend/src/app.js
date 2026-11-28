@@ -1,0 +1,49 @@
+import express from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import morgan from 'morgan';
+import { env } from './config/env.js';
+import { corsMiddleware } from './config/cors.js';
+import { globalLimiter } from './middlewares/rateLimiters.js';
+import { notFound } from './middlewares/notFound.js';
+import { errorHandler } from './middlewares/errorHandler.js';
+
+export const app = express();
+
+// 1. Security baseline: disable fingerprinting & configure reverse proxy trust
+app.disable('x-powered-by');
+app.set('trust proxy', env.TRUST_PROXY);
+
+// 2. HTTP headers security
+app.use(helmet());
+
+// 3. CORS with exact origin whitelist
+app.use(corsMiddleware);
+
+// 4. Body parsing with strict size limit & cookie parsing
+app.use(express.json({ limit: '10kb' }));
+app.use(cookieParser());
+
+// 5. Request logging (never log request bodies or credentials)
+if (env.NODE_ENV !== 'test') {
+  app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+}
+
+// 6. Global rate limiting
+app.use(globalLimiter);
+
+// 7. Routes under /api/v1
+const apiRouter = express.Router();
+
+// Health check endpoint (Phase 0 acceptance check)
+apiRouter.get('/health', (req, res) => {
+  res.status(200).json({ data: { ok: true } });
+});
+
+app.use('/api/v1', apiRouter);
+
+// 8. 404 Handler & Central Error Handler
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;

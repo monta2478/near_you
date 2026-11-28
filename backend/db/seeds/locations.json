@@ -1,0 +1,23 @@
+[
+  {
+    "district": "Dhaka",
+    "thana": "Mirpur",
+    "area": "Mirpur",
+    "lat": 23.8223,
+    "lng": 90.3654
+  },
+  {
+    "district": "Dhaka",
+    "thana": "Uttara",
+    "area": "Uttara",
+    "lat": 23.8759,
+    "lng": 90.3795
+  },
+  {
+    "district": "Dhaka",
+    "thana": "Dhanmondi",
+    "area": "Dhanmondi",
+    "lat": 23.7461,
+    "lng": 90.3742
+  }
+]

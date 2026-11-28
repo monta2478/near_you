@@ -18,6 +18,11 @@ dist-ssr/
 !.env.example
 *.local
 
+# Storage and uploads
+storage/
+*/storage/
+backend/storage/
+
 # Logs
 logs/
 *.log
