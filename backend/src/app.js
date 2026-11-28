@@ -7,6 +7,7 @@ import { corsMiddleware } from './config/cors.js';
 import { globalLimiter } from './middlewares/rateLimiters.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { locationsRouter } from './routes/locations.routes.js';
 
 export const app = express();
 
@@ -39,6 +40,9 @@ const apiRouter = express.Router();
 apiRouter.get('/health', (req, res) => {
   res.status(200).json({ data: { ok: true } });
 });
+
+// Locations router (Phase 3)
+apiRouter.use('/locations', locationsRouter);
 
 app.use('/api/v1', apiRouter);
 

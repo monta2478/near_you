@@ -13,6 +13,20 @@ export const globalLimiter = rateLimit({
   },
 });
 
+export const locationsLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 60, // 60 requests per minute per IP
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many location requests from this IP, please try again in a minute',
+    },
+  },
+});
+
 export default {
   globalLimiter,
+  locationsLimiter,
 };
