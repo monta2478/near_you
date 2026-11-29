@@ -11,10 +11,16 @@ import RegisterCustomer from '../pages/auth/RegisterCustomer';
 import RegisterMechanic from '../pages/auth/RegisterMechanic';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 
-// Role Dashboards
+// Role Dashboards & Profile Pages
 import CustomerDashboard from '../pages/customer/Dashboard';
+import CustomerProfile from '../pages/customer/Profile';
+
 import MechanicDashboard from '../pages/mechanic/Dashboard';
+import MechanicProfile from '../pages/mechanic/Profile';
+import NidSubmit from '../pages/mechanic/NidSubmit';
+
 import AdminDashboard from '../pages/admin/Dashboard';
+import NidReview from '../pages/admin/NidReview';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -35,20 +41,24 @@ export const AppRoutes: React.FC = () => {
         {/* Customer Only */}
         <Route element={<RoleRoute allow={['customer']} />}>
           <Route path="/customer" element={<CustomerDashboard />} />
+          <Route path="/customer/profile" element={<CustomerProfile />} />
         </Route>
 
         {/* Mechanic Only */}
         <Route element={<RoleRoute allow={['mechanic']} />}>
           <Route path="/mechanic" element={<MechanicDashboard />} />
+          <Route path="/mechanic/profile" element={<MechanicProfile />} />
+          <Route path="/mechanic/nid" element={<NidSubmit />} />
         </Route>
 
         {/* Admin Only */}
         <Route element={<RoleRoute allow={['admin']} />}>
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/nid/:id" element={<NidReview />} />
         </Route>
       </Route>
 
-      {/* Catch-all Fallback */}
+      {/* Catch-all redirect */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

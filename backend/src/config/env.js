@@ -48,6 +48,7 @@ const envSchema = z.object({
   SUPABASE_NID_BUCKET: z.string().default('mechanics_nid'),
 
   // NID
+  NID_STORAGE_DIR: z.string().default('./storage/nid'),
   NID_ENCRYPTION_KEY: z.string().refine(
     (val) => {
       try {
