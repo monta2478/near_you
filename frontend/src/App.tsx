@@ -1,4 +1,5 @@
 import "./App.css";
+import { Link } from "react-router-dom";
 import Header from "./components/header/header";
 import { Button } from "./components/ui/button";
 import { 
@@ -59,15 +60,19 @@ function App() {
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Button size="lg" className="h-12 px-8 text-base bg-blue-600 hover:bg-blue-700 font-semibold gap-2 shadow-lg shadow-blue-500/20">
-                <MapPin className="w-5 h-5" />
-                Find Nearby Mechanics
-                <ArrowRight className="w-4 h-4" />
-              </Button>
-              <Button size="lg" variant="outline" className="h-12 px-8 text-base font-semibold gap-2 border-slate-300">
-                <PhoneCall className="w-4 h-4 text-emerald-600" />
-                Emergency Request
-              </Button>
+              <Link to="/register/customer">
+                <Button size="lg" className="h-12 px-8 text-base bg-blue-600 hover:bg-blue-700 font-semibold gap-2 shadow-lg shadow-blue-500/20">
+                  <MapPin className="w-5 h-5" />
+                  Find Nearby Mechanics
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Link to="/register/customer">
+                <Button size="lg" variant="outline" className="h-12 px-8 text-base font-semibold gap-2 border-slate-300">
+                  <PhoneCall className="w-4 h-4 text-emerald-600" />
+                  Emergency Request
+                </Button>
+              </Link>
             </div>
 
             {/* Quick stats or highlights */}
@@ -98,7 +103,7 @@ function App() {
         </section>
 
         {/* Services Section */}
-        <section className="py-16 px-6 max-w-6xl mx-auto">
+        <section id="services" className="py-16 px-6 max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Roadside Assistance Services</h2>
             <p className="text-slate-600 text-sm sm:text-base mt-2">Immediate on-demand roadside support whenever you need it</p>
