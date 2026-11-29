@@ -8,6 +8,8 @@ import { globalLimiter } from './middlewares/rateLimiters.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { locationsRouter } from './routes/locations.routes.js';
+import { authRouter } from './routes/auth.routes.js';
+import { meRouter } from './routes/me.routes.js';
 
 export const app = express();
 
@@ -43,6 +45,10 @@ apiRouter.get('/health', (req, res) => {
 
 // Locations router (Phase 3)
 apiRouter.use('/locations', locationsRouter);
+
+// Auth & Me routers (Phase 4)
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/me', meRouter);
 
 app.use('/api/v1', apiRouter);
 
