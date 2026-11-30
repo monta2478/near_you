@@ -11,12 +11,14 @@ import RegisterCustomer from '../pages/auth/RegisterCustomer';
 import RegisterMechanic from '../pages/auth/RegisterMechanic';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 
-// Role Dashboards & Profile Pages
+// Role Dashboards, Profile & History Pages
 import CustomerDashboard from '../pages/customer/Dashboard';
 import CustomerProfile from '../pages/customer/Profile';
+import CustomerHistory from '../pages/customer/History';
 
 import MechanicDashboard from '../pages/mechanic/Dashboard';
 import MechanicProfile from '../pages/mechanic/Profile';
+import MechanicHistory from '../pages/mechanic/History';
 import NidSubmit from '../pages/mechanic/NidSubmit';
 
 import AdminDashboard from '../pages/admin/Dashboard';
@@ -42,12 +44,14 @@ export const AppRoutes: React.FC = () => {
         <Route element={<RoleRoute allow={['customer']} />}>
           <Route path="/customer" element={<CustomerDashboard />} />
           <Route path="/customer/profile" element={<CustomerProfile />} />
+          <Route path="/customer/history" element={<CustomerHistory />} />
         </Route>
 
         {/* Mechanic Only */}
         <Route element={<RoleRoute allow={['mechanic']} />}>
           <Route path="/mechanic" element={<MechanicDashboard />} />
           <Route path="/mechanic/profile" element={<MechanicProfile />} />
+          <Route path="/mechanic/history" element={<MechanicHistory />} />
           <Route path="/mechanic/nid" element={<NidSubmit />} />
         </Route>
 

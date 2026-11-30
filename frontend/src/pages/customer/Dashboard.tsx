@@ -1,84 +1,99 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { ServiceRequest, requestApi } from '../../api/requestApi';
+import usePolling from '../../hooks/usePolling';
+import NewRequestForm from './NewRequestForm';
+import ActiveRequestCard from './ActiveRequestCard';
 import { Button } from '../../components/ui/button';
-import { LogOut, User as UserIcon, MapPin, Wrench, Clock, Edit } from 'lucide-react';
+import {
+  Wrench,
+  User as UserIcon,
+  LogOut,
+  History,
+  Loader2,
+} from 'lucide-react';
 
 export const CustomerDashboard: React.FC = () => {
   const { user, logout } = useAuth();
+  const [activeRequest, setActiveRequest] = useState<ServiceRequest | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+
+  // Poll for active request every 4 seconds
+  const checkActiveRequest = useCallback(async () => {
+    try {
+      const res = await requestApi.getActive();
+      setActiveRequest(res.data.data);
+    } catch (err) {
+      // Ignore background poll errors
+    } finally {
+      setInitialLoading(false);
+    }
+  }, []);
+
+  usePolling(checkActiveRequest, 4000, true);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm">
+      {/* Top Navbar */}
+      <header className="bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm sticky top-0 z-30">
         <div className="flex items-center gap-2">
           <Wrench className="w-6 h-6 text-blue-600" />
           <span className="font-bold text-xl bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
             NearYou Customer
           </span>
         </div>
-        <div className="flex items-center gap-4">
-          <Link to="/customer/profile">
-            <Button variant="ghost" size="sm" className="gap-1.5 text-slate-700">
-              <UserIcon className="w-4 h-4" />
-              <span>{user?.full_name}</span>
+
+        <div className="flex items-center gap-3">
+          <Link to="/customer/history">
+            <Button variant="ghost" size="sm" className="gap-1.5 text-slate-600 text-xs">
+              <History className="w-4 h-4" />
+              <span>History</span>
             </Button>
           </Link>
+
+          <Link to="/customer/profile">
+            <Button variant="ghost" size="sm" className="gap-1.5 text-slate-700 text-xs">
+              <UserIcon className="w-4 h-4" />
+              <span>{user?.full_name?.split(' ')[0] || 'Profile'}</span>
+            </Button>
+          </Link>
+
           <Button
             variant="outline"
             size="sm"
             onClick={logout}
-            className="gap-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+            className="gap-1 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
             Logout
           </Button>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto w-full p-6 flex-1">
-        <div className="bg-white rounded-2xl border p-6 sm:p-8 shadow-sm">
-          <div className="flex items-center justify-between border-b pb-4 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-                <UserIcon className="w-6 h-6" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-slate-800">{user?.full_name}</h2>
-                <p className="text-sm text-slate-500">Customer Account • {user?.phone}</p>
-              </div>
-            </div>
-            <Link to="/customer/profile">
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                <Edit className="w-3.5 h-3.5" /> Edit Profile
-              </Button>
-            </Link>
+      {/* Main Content Area */}
+      <main className="max-w-4xl mx-auto w-full p-6 flex-1 space-y-6">
+        {initialLoading ? (
+          <div className="py-24 flex flex-col items-center justify-center text-slate-400 gap-2">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <span className="text-sm">Connecting to NearYou roadside network...</span>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-600">
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-slate-800">Saved Address</p>
-                <p className="text-xs text-slate-500 mt-1">
-                  {user?.address_line || 'No street address specified'}
-                </p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Coordinates: {user?.latitude ?? 'N/A'}, {user?.longitude ?? 'N/A'}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-3">
-              <Clock className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-slate-800">Emergency Roadside Assistance</p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Vehicle breakdown requests, nearest mechanic dispatch, and live tracking will be enabled in Phase 8.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        ) : activeRequest ? (
+          /* Show Live Active Request View (searching, accepted, or recently ended) */
+          <ActiveRequestCard
+            request={activeRequest}
+            onRefresh={checkActiveRequest}
+            onRequestEnded={() => setActiveRequest(null)}
+          />
+        ) : (
+          /* Show Request Creation Form */
+          <NewRequestForm
+            defaultLat={user?.latitude}
+            defaultLng={user?.longitude}
+            defaultAreaId={user?.area_id}
+            onRequestCreated={checkActiveRequest}
+          />
+        )}
       </main>
     </div>
   );
