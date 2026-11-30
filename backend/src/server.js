@@ -1,6 +1,8 @@
 import { app } from './app.js';
 import { env } from './config/env.js';
 import { pool } from './config/db.js';
+import { startDispatchWorker, stopDispatchWorker } from './jobs/dispatchWorker.js';
+import { startCleanupWorker, stopCleanupWorker } from './jobs/cleanupWorker.js';
 
 let server;
 
@@ -10,6 +12,12 @@ const startServer = async () => {
     const client = await pool.connect();
     client.release();
     console.log('✅ Connected to PostgreSQL database successfully.');
+
+    // Start background cron jobs (start from server.js only)
+    if (env.NODE_ENV !== 'test') {
+      startDispatchWorker();
+      startCleanupWorker();
+    }
 
     server = app.listen(env.PORT, () => {
       console.log(`🚀 NearYou backend API running in ${env.NODE_ENV} mode on port ${env.PORT}`);
@@ -23,6 +31,11 @@ const startServer = async () => {
 
 const gracefulShutdown = (signal) => {
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+
+  // Stop background cron jobs
+  stopDispatchWorker();
+  stopCleanupWorker();
+
   if (server) {
     server.close(async () => {
       console.log('HTTP server closed.');

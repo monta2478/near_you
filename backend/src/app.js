@@ -12,6 +12,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { meRouter } from './routes/me.routes.js';
 import { mechanicRouter } from './routes/mechanic.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
+import { requestsRouter } from './routes/requests.routes.js';
 
 export const app = express();
 
@@ -55,6 +56,9 @@ apiRouter.use('/me', meRouter);
 // Mechanic & Admin routers (Phase 6)
 apiRouter.use('/mechanic', mechanicRouter);
 apiRouter.use('/admin', adminRouter);
+
+// Requests router (Phase 7)
+apiRouter.use('/requests', requestsRouter);
 
 app.use('/api/v1', apiRouter);
 

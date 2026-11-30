@@ -113,3 +113,19 @@ export default {
   forgotPasswordIpLimiter,
   forgotPasswordPhoneLimiter,
 };
+
+export const requestCreateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    return req.user?.id ? `request_user_${req.user.id}` : req.ip;
+  },
+  message: {
+    error: {
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many requests created. You can create at most 10 requests per hour.',
+    },
+  },
+});
