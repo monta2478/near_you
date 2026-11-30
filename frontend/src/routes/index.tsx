@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
@@ -23,6 +23,7 @@ import NidSubmit from '../pages/mechanic/NidSubmit';
 
 import AdminDashboard from '../pages/admin/Dashboard';
 import NidReview from '../pages/admin/NidReview';
+import NotFound from '../pages/NotFound';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -62,8 +63,8 @@ export const AppRoutes: React.FC = () => {
         </Route>
       </Route>
 
-      {/* Catch-all redirect */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* 404 Catch-all */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 };
