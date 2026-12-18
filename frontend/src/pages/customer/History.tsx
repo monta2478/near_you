@@ -11,11 +11,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
+  AlertCircle,
 } from 'lucide-react';
 
 export const CustomerHistory: React.FC = () => {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -23,12 +25,13 @@ export const CustomerHistory: React.FC = () => {
   const fetchHistory = async () => {
     try {
       setLoading(true);
+      setErrorMsg(null);
       const res = await requestApi.getMyHistory(page, 10);
       setRequests(res.data.data.requests);
       setTotalPages(res.data.data.pagination.totalPages || 1);
       setTotalCount(res.data.data.pagination.total || 0);
-    } catch (err) {
-      // Ignore
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.error?.message || 'Failed to load request history');
     } finally {
       setLoading(false);
     }
@@ -39,91 +42,107 @@ export const CustomerHistory: React.FC = () => {
   }, [page]);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4">
+    <div className="min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <Link
             to="/customer"
-            className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900 font-medium"
+            className="inline-flex items-center gap-2 text-sm text-[#475569] hover:text-[#047857] font-semibold transition"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
           </Link>
-          <span className="text-xs font-semibold px-2.5 py-1 bg-blue-100 text-blue-700 rounded-full">
+          <span className="text-xs font-semibold px-3 py-1 bg-[#ECFDF5] text-[#047857] border border-emerald-200 rounded-full">
             Customer History
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
-          <div className="p-6 border-b flex items-center justify-between">
+        {errorMsg && (
+          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden">
+          <div className="p-6 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+              <div className="p-2.5 bg-[#ECFDF5] text-[#047857] border border-emerald-200 rounded-xl">
                 <HistoryIcon className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-lg">My Past Service Requests</h3>
-                <p className="text-xs text-slate-500">Total requests logged: {totalCount}</p>
+                <h3 className="font-display font-bold text-[#0F172A] text-lg">
+                  My Past Service Requests
+                </h3>
+                <p className="text-xs text-[#475569]">Total requests logged: {totalCount}</p>
               </div>
             </div>
           </div>
 
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-2">
-              <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <div className="py-20 flex flex-col items-center justify-center text-[#475569] gap-2">
+              <Loader2 className="w-8 h-8 animate-spin text-[#047857]" />
               <span className="text-sm">Loading request history...</span>
             </div>
           ) : requests.length === 0 ? (
-            <div className="py-20 text-center text-slate-500">
+            <div className="py-20 text-center text-[#475569] px-4">
               <Wrench className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-              <p className="font-semibold text-slate-700">No requests yet</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="font-semibold text-[#0F172A]">No requests yet</p>
+              <p className="text-xs text-[#475569] mt-1">
                 When you create a roadside assistance request, it will appear here.
               </p>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
               {requests.map((req) => (
-                <div key={req.id} className="p-6 hover:bg-slate-50/70 transition flex flex-col sm:flex-row justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-bold text-slate-900 capitalize text-sm">
+                <div
+                  key={req.id}
+                  className="p-5 sm:p-6 hover:bg-[#F8FAFC] transition flex flex-col sm:flex-row justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-display font-bold text-[#0F172A] capitalize text-sm">
                         {req.vehicle_type} • {req.problem_type}
                       </span>
                       <StatusBadge status={req.status} />
                     </div>
 
                     {req.description && (
-                      <p className="text-xs text-slate-500 italic max-w-lg">
+                      <p className="text-xs text-[#475569] italic max-w-lg">
                         "{req.description}"
                       </p>
                     )}
 
-                    <div className="flex items-center gap-4 text-xs text-slate-400 pt-1">
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-[#475569] pt-1">
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        {new Date(req.created_at).toLocaleDateString()} {new Date(req.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(req.created_at).toLocaleDateString()}{' '}
+                        {new Date(req.created_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                       </span>
                       {req.mechanic_name && (
-                        <span className="text-slate-600 font-medium">
-                          Mechanic: {req.mechanic_name} {req.garage_name ? `(${req.garage_name})` : ''}
+                        <span className="text-[#0F172A] font-medium">
+                          Mechanic: {req.mechanic_name}{' '}
+                          {req.garage_name ? `(${req.garage_name})` : ''}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="text-right sm:self-center shrink-0">
-                    <div className="text-sm font-bold text-slate-800">
+                  <div className="text-left sm:text-right sm:self-center shrink-0">
+                    <div className="font-display text-base font-bold text-[#047857]">
                       ৳{req.agreed_charge || req.offered_charge}
                     </div>
-                    <span className="text-[11px] text-slate-400">Charge</span>
+                    <span className="text-[11px] text-[#475569]">Service Charge</span>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Pagination */}
           {!loading && totalPages > 1 && (
-            <div className="px-6 py-3.5 bg-slate-50 border-t flex items-center justify-between text-xs text-slate-600">
+            <div className="px-6 py-3.5 bg-[#F8FAFC] border-t border-slate-100 flex items-center justify-between text-xs text-[#475569]">
               <span>
                 Page {page} of {totalPages}
               </span>
@@ -133,7 +152,7 @@ export const CustomerHistory: React.FC = () => {
                   size="sm"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-8 px-2"
+                  className="h-8 px-2 rounded-lg"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
@@ -142,7 +161,7 @@ export const CustomerHistory: React.FC = () => {
                   size="sm"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="h-8 px-2"
+                  className="h-8 px-2 rounded-lg"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Button>

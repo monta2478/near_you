@@ -10,6 +10,7 @@ import {
   Loader2,
   DollarSign,
   FileText,
+  ArrowRight,
 } from 'lucide-react';
 
 const VEHICLE_TYPES = [
@@ -22,7 +23,7 @@ const VEHICLE_TYPES = [
 ];
 
 const PROBLEM_TYPES = [
-  { id: 'engine', label: 'Engine Issue / Won\'t Start' },
+  { id: 'engine', label: "Engine Issue / Won't Start" },
   { id: 'battery', label: 'Dead Battery / Jumpstart' },
   { id: 'tyre', label: 'Punctured Tyre / Flat' },
   { id: 'fuel', label: 'Out of Fuel' },
@@ -50,7 +51,6 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
   const [description, setDescription] = useState('');
   const [offeredCharge, setOfferedCharge] = useState<number | string>(500);
 
-  // Coordinates
   const [customLat, setCustomLat] = useState<number | null>(defaultLat || null);
   const [customLng, setCustomLng] = useState<number | null>(defaultLng || null);
   const [geoLoading, setGeoLoading] = useState(false);
@@ -59,7 +59,6 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Optional location dropdown picker if custom coordinates desired
   const [showLocationPicker, setShowLocationPicker] = useState(false);
   const {
     districts,
@@ -142,21 +141,29 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border p-6 sm:p-8 shadow-sm">
-      <div className="flex items-center gap-3 border-b pb-4 mb-6">
-        <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-          <Car className="w-6 h-6" />
+    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-8 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+        <div className="flex items-center gap-3.5">
+          <div className="p-3 bg-[#FFF7ED] text-[#F97316] border border-orange-200 rounded-2xl shrink-0">
+            <Car className="w-6 h-6" />
+          </div>
+          <div>
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              Request Roadside Assistance
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+              Connect sequentially with the closest verified workshop within 5 km.
+            </p>
+          </div>
         </div>
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Request Roadside Assistance</h2>
-          <p className="text-sm text-slate-500">
-            Submit your breakdown details to automatically connect with the closest available workshop.
-          </p>
-        </div>
+        <span className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#047857] border border-emerald-200">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#047857] animate-pulse" />
+          90s Match Window
+        </span>
       </div>
 
       {errorMsg && (
-        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg flex items-center gap-2 text-sm">
+        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl flex items-center gap-2.5 text-sm">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -165,8 +172,8 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Vehicle Type */}
         <div>
-          <label className="block text-sm font-semibold text-slate-800 mb-2">
-            Vehicle Type <span className="text-rose-500">*</span>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A] mb-2.5">
+            Vehicle Type <span className="text-[#F97316]">*</span>
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {VEHICLE_TYPES.map((v) => (
@@ -174,10 +181,10 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
                 type="button"
                 key={v.id}
                 onClick={() => setVehicleType(v.id)}
-                className={`p-3 rounded-xl border text-xs font-medium text-left transition ${
+                className={`p-3 rounded-xl border text-xs font-semibold text-left transition ${
                   vehicleType === v.id
-                    ? 'border-blue-600 bg-blue-50/60 text-blue-900 ring-2 ring-blue-600'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'border-[#047857] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#047857]'
+                    : 'border-slate-200 bg-white text-[#475569] hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
                 {v.label}
@@ -188,8 +195,8 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
 
         {/* Problem Type */}
         <div>
-          <label className="block text-sm font-semibold text-slate-800 mb-2">
-            Breakdown Issue <span className="text-rose-500">*</span>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A] mb-2.5">
+            Breakdown Issue <span className="text-[#F97316]">*</span>
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {PROBLEM_TYPES.map((p) => (
@@ -197,10 +204,10 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
                 type="button"
                 key={p.id}
                 onClick={() => setProblemType(p.id)}
-                className={`p-3 rounded-xl border text-xs font-medium text-left transition ${
+                className={`p-3 rounded-xl border text-xs font-semibold text-left transition ${
                   problemType === p.id
-                    ? 'border-indigo-600 bg-indigo-50/60 text-indigo-900 ring-2 ring-indigo-600'
-                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'border-[#F97316] bg-[#FFF7ED] text-[#EA580C] ring-1 ring-[#F97316]'
+                    : 'border-slate-200 bg-white text-[#475569] hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
                 {p.label}
@@ -211,8 +218,8 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
-            <FileText className="w-4 h-4 text-slate-400" />
+          <label className="text-xs font-semibold uppercase tracking-wider text-[#0F172A] mb-1.5 flex items-center gap-1.5">
+            <FileText className="w-4 h-4 text-[#047857]" />
             Description / Symptoms (Optional)
           </label>
           <textarea
@@ -220,15 +227,15 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g. Engine stalled near police box, strange clinking noise..."
-            className="w-full px-3.5 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition"
           />
         </div>
 
         {/* Offered Charge */}
         <div>
-          <label className="block text-sm font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
-            <DollarSign className="w-4 h-4 text-slate-400" />
-            Offered Service Charge (BDT) <span className="text-rose-500">*</span>
+          <label className="text-xs font-semibold uppercase tracking-wider text-[#0F172A] mb-1.5 flex items-center gap-1.5">
+            <DollarSign className="w-4 h-4 text-[#047857]" />
+            Offered Service Charge (BDT) <span className="text-[#F97316]">*</span>
           </label>
           <div className="relative">
             <input
@@ -238,20 +245,20 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
               required
               value={offeredCharge}
               onChange={(e) => setOfferedCharge(e.target.value)}
-              className="w-full pl-8 pr-3.5 py-2.5 border rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-9 pr-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-bold text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition"
             />
-            <span className="absolute left-3 top-2.5 text-sm font-bold text-slate-400">৳</span>
+            <span className="absolute left-3.5 top-2.5 text-sm font-bold text-[#047857]">৳</span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Standard roadside assistance tip: offer 300–1000 BDT based on breakdown severity.
+          <p className="text-xs text-[#475569] mt-1.5">
+            Suggested emergency offer: ৳300 – ৳1,000 BDT depending on breakdown severity.
           </p>
         </div>
 
         {/* Location Picker / Geolocation */}
-        <div className="pt-2 border-t">
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-slate-500" />
+        <div className="pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[#0F172A] flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-[#047857]" />
               Service Location
             </label>
             <div className="flex items-center gap-2">
@@ -261,12 +268,12 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
                 size="sm"
                 onClick={handleUseCurrentLocation}
                 disabled={geoLoading}
-                className="gap-1 text-xs"
+                className="gap-1.5 text-xs rounded-xl border-emerald-200 bg-[#ECFDF5] text-[#047857] hover:bg-emerald-100"
               >
                 {geoLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Compass className="w-3.5 h-3.5 text-blue-600" />
+                  <Compass className="w-3.5 h-3.5" />
                 )}
                 Use GPS Location
               </Button>
@@ -275,66 +282,72 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowLocationPicker(!showLocationPicker)}
-                className="text-xs text-slate-600"
+                className="text-xs text-[#475569] hover:text-[#0F172A] rounded-xl"
               >
                 {showLocationPicker ? 'Hide Manual Area' : 'Select Area'}
               </Button>
             </div>
           </div>
 
-          {geoMsg && <p className="text-xs text-blue-600 mb-2">{geoMsg}</p>}
+          {geoMsg && <p className="text-xs font-medium text-[#047857] mb-2">{geoMsg}</p>}
 
           {customLat && customLng && (
-            <div className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-lg border flex items-center justify-between mb-3">
+            <div className="text-xs text-[#475569] bg-[#F8FAFC] p-3 rounded-xl border border-[#E2E8F0] flex items-center justify-between mb-3">
               <span>Target Coordinates:</span>
-              <span className="font-mono font-medium text-slate-700">
-                {customLat.toFixed(5)}, {customLng.toFixed(5)}
+              <span className="font-mono font-semibold text-[#0F172A]">
+                {Number(customLat).toFixed(5)}, {Number(customLng).toFixed(5)}
               </span>
             </div>
           )}
 
           {showLocationPicker && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl border mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] mb-3">
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">District</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">District</label>
                 <select
                   value={selectedDistrictId}
                   onChange={(e) => handleDistrictChange(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white"
+                  className="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:ring-2 focus:ring-emerald-600 outline-none"
                 >
                   <option value="">Select District</option>
                   {districts.map((d) => (
-                    <option key={d.id} value={d.id}>{d.name}</option>
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Thana</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">Thana</label>
                 <select
                   disabled={!selectedDistrictId}
                   value={selectedThanaId}
                   onChange={(e) => handleThanaChange(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white disabled:bg-slate-100"
+                  className="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white disabled:bg-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none"
                 >
                   <option value="">Select Thana</option>
                   {thanas.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Area</label>
+                <label className="block text-xs font-medium text-[#475569] mb-1">Area</label>
                 <select
                   disabled={!selectedThanaId}
                   value={selectedAreaId}
                   onChange={(e) => handleAreaChange(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white disabled:bg-slate-100"
+                  className="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white disabled:bg-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none"
                 >
                   <option value="">Select Area</option>
                   {areas.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name}</option>
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -347,9 +360,16 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
           <Button
             type="submit"
             disabled={loading}
-            className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 min-w-[160px] py-2.5 font-semibold text-sm shadow-md"
+            className="w-full sm:w-auto bg-[#F97316] hover:bg-[#EA580C] text-white min-w-[200px] h-11 font-semibold text-sm rounded-xl shadow-md shadow-orange-600/15 gap-2"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Request Nearest Mechanic'}
+            {loading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <>
+                <span>Dispatch Nearest Mechanic</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </Button>
         </div>
       </form>

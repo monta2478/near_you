@@ -4,7 +4,15 @@ import { useAuth } from '../../context/AuthContext';
 import { mechanicApi } from '../../api/profileApi';
 import { Button } from '../../components/ui/button';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { ArrowLeft, Upload, FileText, CheckCircle2, AlertCircle, Loader2, Image as ImageIcon } from 'lucide-react';
+import {
+  ArrowLeft,
+  Upload,
+  FileText,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Image as ImageIcon,
+} from 'lucide-react';
 
 export const NidSubmit: React.FC = () => {
   const { user, setUser } = useAuth();
@@ -25,19 +33,17 @@ export const NidSubmit: React.FC = () => {
   const backInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Fetch fresh NID review status
     const fetchStatus = async () => {
       try {
         const res = await mechanicApi.getNidStatus();
         setExistingStatus(res.data.data);
-      } catch (err) {
+      } catch {
         // Ignore initial fetch error
       }
     };
     fetchStatus();
   }, []);
 
-  // Cleanup object URLs on unmount
   useEffect(() => {
     return () => {
       if (frontPreview) URL.revokeObjectURL(frontPreview);
@@ -97,7 +103,6 @@ export const NidSubmit: React.FC = () => {
 
       await mechanicApi.submitNid(formData);
 
-      // Update user state
       setUser((prev) => {
         if (!prev) return null;
         return {
@@ -122,50 +127,72 @@ export const NidSubmit: React.FC = () => {
   const isSubmissionBlocked = currentStatus === 'pending' || currentStatus === 'approved';
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4">
+    <div className="min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6">
       <div className="max-w-2xl mx-auto">
         <div className="mb-6 flex items-center justify-between">
-          <Link to="/mechanic" className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900 font-medium">
+          <Link
+            to="/mechanic"
+            className="inline-flex items-center gap-2 text-sm text-[#475569] hover:text-[#047857] font-semibold transition"
+          >
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
           </Link>
           <StatusBadge status={currentStatus} />
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border p-6 sm:p-8">
-          <div className="flex items-center gap-3 border-b pb-4 mb-6">
-            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
+        <div className="bg-white rounded-2xl shadow-sm border border-[#E2E8F0] p-6 sm:p-8">
+          <div className="flex items-center gap-3.5 border-b border-slate-100 pb-5 mb-6">
+            <div className="p-3 bg-[#ECFDF5] text-[#047857] border border-emerald-200 rounded-2xl">
               <FileText className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">National ID (NID) Verification</h2>
-              <p className="text-sm text-slate-500">Submit your Bangladesh Smart/Regular NID card for identity approval</p>
+              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                National ID (NID) Verification
+              </h2>
+              <p className="text-xs sm:text-sm text-[#475569]">
+                Submit your Bangladesh Smart/Regular NID card for identity approval
+              </p>
             </div>
           </div>
 
           {currentStatus === 'pending' && (
-            <div className="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg mb-6 text-sm">
-              <h4 className="font-semibold text-amber-900 mb-1">Your NID is under review</h4>
-              <p>Our team is verifying your document. You will be notified once reviewed. You cannot submit again while pending.</p>
+            <div className="p-4 bg-[#FFF7ED] border border-orange-200 text-[#0F172A] rounded-xl mb-6 text-sm">
+              <h4 className="font-display font-bold text-[#EA580C] mb-1">
+                Your NID is under review
+              </h4>
+              <p className="text-xs sm:text-sm text-[#475569]">
+                Our team is verifying your document. You will be notified once reviewed. You cannot submit again while pending.
+              </p>
             </div>
           )}
 
           {currentStatus === 'approved' && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg mb-6 text-sm">
-              <h4 className="font-semibold text-emerald-900 mb-1">Your NID is approved</h4>
-              <p>Your mechanic account is fully verified. You can toggle availability on your dashboard and accept job requests.</p>
+            <div className="p-4 bg-[#ECFDF5] border border-emerald-200 text-[#0F172A] rounded-xl mb-6 text-sm">
+              <h4 className="font-display font-bold text-[#047857] mb-1">
+                Your NID is approved
+              </h4>
+              <p className="text-xs sm:text-sm text-[#475569]">
+                Your mechanic account is fully verified. You can toggle availability on your dashboard and accept job requests.
+              </p>
             </div>
           )}
 
           {currentStatus === 'rejected' && existingStatus?.verification?.reject_reason && (
-            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg mb-6 text-sm">
-              <h4 className="font-semibold text-rose-900 mb-1">Previous submission was rejected</h4>
-              <p className="mb-1"><span className="font-medium">Reason: </span>{existingStatus.verification.reject_reason}</p>
-              <p className="text-xs text-rose-600">Please provide a clear, unobstructed photograph of your official NID card below.</p>
+            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-900 rounded-xl mb-6 text-sm">
+              <h4 className="font-display font-bold text-rose-900 mb-1">
+                Previous submission was rejected
+              </h4>
+              <p className="mb-1 text-xs sm:text-sm">
+                <span className="font-semibold">Reason: </span>
+                {existingStatus.verification.reject_reason}
+              </p>
+              <p className="text-xs text-rose-700">
+                Please provide a clear, unobstructed photograph of your official NID card below.
+              </p>
             </div>
           )}
 
           {errorMsg && (
-            <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg flex items-center gap-2 text-sm">
+            <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl flex items-center gap-2.5 text-sm">
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -174,8 +201,8 @@ export const NidSubmit: React.FC = () => {
           {!isSubmissionBlocked ? (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
-                  NID Card Number <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A] mb-1.5">
+                  NID Card Number <span className="text-[#F97316]">*</span>
                 </label>
                 <input
                   type="text"
@@ -183,16 +210,17 @@ export const NidSubmit: React.FC = () => {
                   value={nidNumber}
                   onChange={(e) => setNidNumber(e.target.value.replace(/\D/g, ''))}
                   placeholder="e.g. 19901234567890 (10, 13, or 17 digits)"
-                  className="w-full px-3.5 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition"
                 />
-                <p className="text-xs text-slate-400 mt-1">Digits only. Stored securely with AES-256-GCM encryption.</p>
+                <p className="text-xs text-[#475569] mt-1.5">
+                  Digits only. Stored securely with AES-256-GCM encryption.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Front Side */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Front Side Photo <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A] mb-1.5">
+                    Front Side Photo <span className="text-[#F97316]">*</span>
                   </label>
                   <input
                     type="file"
@@ -203,8 +231,10 @@ export const NidSubmit: React.FC = () => {
                   />
                   <div
                     onClick={() => frontInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition hover:bg-slate-50 flex flex-col items-center justify-center min-h-[160px] ${
-                      frontPreview ? 'border-emerald-400 bg-emerald-50/20' : 'border-slate-300'
+                    className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition hover:bg-[#F8FAFC] flex flex-col items-center justify-center min-h-[168px] ${
+                      frontPreview
+                        ? 'border-[#047857] bg-[#ECFDF5]/40'
+                        : 'border-slate-300'
                     }`}
                   >
                     {frontPreview ? (
@@ -212,26 +242,29 @@ export const NidSubmit: React.FC = () => {
                         <img
                           src={frontPreview}
                           alt="NID Front Preview"
-                          className="max-h-32 mx-auto rounded object-contain"
+                          className="max-h-32 mx-auto rounded-lg object-contain"
                         />
-                        <span className="text-xs text-emerald-600 font-medium mt-2 block flex items-center justify-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Front Loaded (Click to replace)
+                        <span className="text-xs text-[#047857] font-semibold mt-2 flex items-center justify-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Front Loaded (Replace)
                         </span>
                       </div>
                     ) : (
                       <>
                         <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
-                        <span className="text-xs font-medium text-slate-600">Click to upload Front photo</span>
-                        <span className="text-[11px] text-slate-400 mt-0.5">JPEG or PNG up to 5MB</span>
+                        <span className="text-xs font-semibold text-[#0F172A]">
+                          Click to upload Front photo
+                        </span>
+                        <span className="text-[11px] text-[#475569] mt-0.5">
+                          JPEG or PNG up to 5MB
+                        </span>
                       </>
                     )}
                   </div>
                 </div>
 
-                {/* Back Side */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Back Side Photo <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A] mb-1.5">
+                    Back Side Photo <span className="text-[#F97316]">*</span>
                   </label>
                   <input
                     type="file"
@@ -242,8 +275,10 @@ export const NidSubmit: React.FC = () => {
                   />
                   <div
                     onClick={() => backInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition hover:bg-slate-50 flex flex-col items-center justify-center min-h-[160px] ${
-                      backPreview ? 'border-emerald-400 bg-emerald-50/20' : 'border-slate-300'
+                    className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition hover:bg-[#F8FAFC] flex flex-col items-center justify-center min-h-[168px] ${
+                      backPreview
+                        ? 'border-[#047857] bg-[#ECFDF5]/40'
+                        : 'border-slate-300'
                     }`}
                   >
                     {backPreview ? (
@@ -251,17 +286,21 @@ export const NidSubmit: React.FC = () => {
                         <img
                           src={backPreview}
                           alt="NID Back Preview"
-                          className="max-h-32 mx-auto rounded object-contain"
+                          className="max-h-32 mx-auto rounded-lg object-contain"
                         />
-                        <span className="text-xs text-emerald-600 font-medium mt-2 block flex items-center justify-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Back Loaded (Click to replace)
+                        <span className="text-xs text-[#047857] font-semibold mt-2 flex items-center justify-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Back Loaded (Replace)
                         </span>
                       </div>
                     ) : (
                       <>
                         <ImageIcon className="w-8 h-8 text-slate-400 mb-2" />
-                        <span className="text-xs font-medium text-slate-600">Click to upload Back photo</span>
-                        <span className="text-[11px] text-slate-400 mt-0.5">JPEG or PNG up to 5MB</span>
+                        <span className="text-xs font-semibold text-[#0F172A]">
+                          Click to upload Back photo
+                        </span>
+                        <span className="text-[11px] text-[#475569] mt-0.5">
+                          JPEG or PNG up to 5MB
+                        </span>
                       </>
                     )}
                   </div>
@@ -269,15 +308,27 @@ export const NidSubmit: React.FC = () => {
               </div>
 
               <div className="pt-4 flex justify-end">
-                <Button type="submit" disabled={loading} className="bg-blue-600 hover:bg-blue-700 gap-1.5 min-w-[140px]">
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Upload className="w-4 h-4" /> Submit for Review</>}
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="bg-[#047857] hover:bg-[#065F46] text-white gap-1.5 min-w-[160px] rounded-xl shadow-sm"
+                >
+                  {loading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4" /> Submit for Review
+                    </>
+                  )}
                 </Button>
               </div>
             </form>
           ) : (
             <div className="pt-4 flex justify-end">
               <Link to="/mechanic">
-                <Button variant="outline">Back to Dashboard</Button>
+                <Button variant="outline" className="rounded-xl">
+                  Back to Dashboard
+                </Button>
               </Link>
             </div>
           )}

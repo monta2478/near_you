@@ -48,14 +48,14 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-8 shadow-sm space-y-6">
       {/* Header Bar */}
-      <div className="flex items-center justify-between border-b pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
+          <span className="text-xs font-semibold text-[#475569] uppercase tracking-wider block">
             Roadside Request Status
           </span>
-          <h3 className="text-xl font-bold text-slate-900 capitalize">
+          <h3 className="font-display text-xl font-bold text-[#0F172A] capitalize mt-0.5">
             {request.vehicle_type} • {request.problem_type}
           </h3>
         </div>
@@ -63,24 +63,26 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-sm">
+        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm">
           {errorMsg}
         </div>
       )}
 
       {/* Searching State */}
       {isSearching && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 text-center space-y-4">
+        <div className="bg-[#FFF7ED] border border-orange-200 rounded-2xl p-6 sm:p-8 text-center space-y-4">
           <div className="relative w-16 h-16 mx-auto">
-            <div className="absolute inset-0 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+            <div className="absolute inset-0 rounded-full border-4 border-orange-200 border-t-[#F97316] animate-spin" />
             <div className="absolute inset-0 flex items-center justify-center">
-              <Clock className="w-6 h-6 text-blue-600" />
+              <Clock className="w-6 h-6 text-[#EA580C]" />
             </div>
           </div>
           <div>
-            <h4 className="text-base font-bold text-blue-900">Finding the Closest Available Mechanic...</h4>
-            <p className="text-xs text-blue-700 max-w-md mx-auto mt-1">
-              Your request is sequentially being dispatched to nearby approved mechanics within 5 km. Each mechanic has 90 seconds to respond.
+            <h4 className="font-display text-lg font-bold text-[#0F172A]">
+              Finding the Closest Available Mechanic...
+            </h4>
+            <p className="text-xs sm:text-sm text-[#475569] max-w-md mx-auto mt-1.5 leading-relaxed">
+              Your request is sequentially dispatched to verified mechanics within 5 km. Each workshop has 90 seconds to accept.
             </p>
           </div>
 
@@ -89,7 +91,7 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
               variant="outline"
               size="sm"
               onClick={() => setShowCancelModal(true)}
-              className="text-rose-600 border-rose-200 hover:bg-rose-50"
+              className="text-rose-600 border-rose-200 bg-white hover:bg-rose-50 rounded-xl"
             >
               Cancel Request
             </Button>
@@ -99,28 +101,29 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
 
       {/* Accepted State */}
       {isAccepted && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-emerald-600 text-white rounded-xl shadow-sm">
+        <div className="bg-[#ECFDF5] border border-emerald-200 rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="p-3 bg-[#047857] text-white rounded-2xl shadow-sm shrink-0">
                 <CheckCircle className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-xs font-semibold text-emerald-800 uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-[#047857] uppercase tracking-wider block">
                   Assigned Mechanic
                 </span>
-                <h4 className="text-lg font-bold text-slate-900">{request.mechanic_name}</h4>
-                <p className="text-xs text-slate-600 flex items-center gap-1 mt-0.5">
-                  <Wrench className="w-3.5 h-3.5 text-slate-500" />
+                <h4 className="font-display text-lg font-bold text-[#0F172A]">
+                  {request.mechanic_name}
+                </h4>
+                <p className="text-xs text-[#475569] flex items-center gap-1.5 mt-0.5">
+                  <Wrench className="w-3.5 h-3.5 text-[#047857]" />
                   {request.garage_name || 'Independent Workshop'}
                 </p>
               </div>
             </div>
 
-            {/* Clickable tel: call button */}
             {request.mechanic_phone && (
-              <a href={`tel:${request.mechanic_phone}`}>
-                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 shadow-sm font-semibold">
+              <a href={`tel:${request.mechanic_phone}`} className="w-full sm:w-auto">
+                <Button className="w-full sm:w-auto bg-[#047857] hover:bg-[#065F46] text-white gap-2 shadow-md rounded-xl font-semibold">
                   <PhoneCall className="w-4 h-4" />
                   Call {request.mechanic_phone}
                 </Button>
@@ -128,17 +131,19 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
             )}
           </div>
 
-          <div className="bg-white/80 rounded-lg p-3 border border-emerald-100 flex items-center justify-between text-xs text-slate-700">
-            <span>Agreed Service Charge:</span>
-            <span className="font-bold text-emerald-800 text-sm">৳{request.agreed_charge || request.offered_charge}</span>
+          <div className="bg-white rounded-xl p-3.5 border border-emerald-200/80 flex items-center justify-between text-xs text-[#475569]">
+            <span className="font-medium">Agreed Service Charge</span>
+            <span className="font-display font-bold text-[#047857] text-base">
+              ৳{request.agreed_charge || request.offered_charge}
+            </span>
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setShowCancelModal(true)}
-              className="text-rose-600 border-rose-200 hover:bg-rose-50 text-xs"
+              className="text-rose-600 border-rose-200 bg-white hover:bg-rose-50 text-xs rounded-xl"
             >
               Cancel Assistance
             </Button>
@@ -146,14 +151,16 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
         </div>
       )}
 
-      {/* Terminal States (completed / expired / cancelled) */}
+      {/* Terminal States */}
       {isTerminal && (
-        <div className="p-6 rounded-xl border text-center space-y-4 bg-slate-50">
+        <div className="p-6 sm:p-8 rounded-2xl border border-[#E2E8F0] text-center space-y-4 bg-[#F8FAFC]">
           {request.status === 'completed' && (
             <>
-              <CheckCircle className="w-12 h-12 text-emerald-600 mx-auto" />
-              <h4 className="text-lg font-bold text-slate-900">Assistance Completed!</h4>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              <div className="w-14 h-14 bg-[#ECFDF5] text-[#047857] border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto">
+                <CheckCircle className="w-8 h-8" />
+              </div>
+              <h4 className="font-display text-lg font-bold text-[#0F172A]">Assistance Completed!</h4>
+              <p className="text-xs sm:text-sm text-[#475569] max-w-sm mx-auto">
                 Your breakdown request was marked as completed by mechanic {request.mechanic_name || ''}.
               </p>
             </>
@@ -161,26 +168,37 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
 
           {request.status === 'expired' && (
             <>
-              <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto" />
-              <h4 className="text-lg font-bold text-slate-900">No Mechanic Available Nearby</h4>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                All nearby mechanics within 5 km were either busy or did not respond in time. Please try adjusting your offered charge or try again.
+              <div className="w-14 h-14 bg-[#FFF7ED] text-[#F97316] border border-orange-200 rounded-2xl flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-8 h-8" />
+              </div>
+              <h4 className="font-display text-lg font-bold text-[#0F172A]">
+                No Mechanic Available Nearby
+              </h4>
+              <p className="text-xs sm:text-sm text-[#475569] max-w-sm mx-auto">
+                All nearby mechanics within 5 km were either busy or did not respond in time. Try adjusting your offered charge or send a new request.
               </p>
             </>
           )}
 
           {request.status === 'cancelled' && (
             <>
-              <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
-              <h4 className="text-lg font-bold text-slate-900">Request Cancelled</h4>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                {request.cancel_reason ? `Reason: ${request.cancel_reason}` : 'This service request was cancelled.'}
+              <div className="w-14 h-14 bg-rose-50 text-rose-600 border border-rose-200 rounded-2xl flex items-center justify-center mx-auto">
+                <XCircle className="w-8 h-8" />
+              </div>
+              <h4 className="font-display text-lg font-bold text-[#0F172A]">Request Cancelled</h4>
+              <p className="text-xs sm:text-sm text-[#475569] max-w-sm mx-auto">
+                {request.cancel_reason
+                  ? `Reason: ${request.cancel_reason}`
+                  : 'This service request was cancelled.'}
               </p>
             </>
           )}
 
           <div className="pt-2">
-            <Button onClick={onRequestEnded} className="bg-blue-600 hover:bg-blue-700 gap-1.5 shadow-sm text-xs">
+            <Button
+              onClick={onRequestEnded}
+              className="bg-[#047857] hover:bg-[#065F46] text-white gap-1.5 shadow-sm text-xs rounded-xl"
+            >
               <RefreshCw className="w-3.5 h-3.5" /> Start New Request
             </Button>
           </div>
@@ -188,33 +206,39 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
       )}
 
       {/* Request Details Breakdown */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t text-xs text-slate-600">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100 text-xs text-[#475569]">
         <div>
-          <span className="text-slate-400 block">Offered Charge</span>
-          <span className="font-semibold text-slate-800">৳{request.offered_charge}</span>
+          <span className="text-slate-400 block mb-0.5">Offered Charge</span>
+          <span className="font-bold text-[#0F172A]">৳{request.offered_charge}</span>
         </div>
         <div>
-          <span className="text-slate-400 block">Requested At</span>
-          <span className="font-medium text-slate-700">{new Date(request.created_at).toLocaleTimeString()}</span>
+          <span className="text-slate-400 block mb-0.5">Requested At</span>
+          <span className="font-medium text-[#0F172A]">
+            {new Date(request.created_at).toLocaleTimeString()}
+          </span>
         </div>
         <div>
-          <span className="text-slate-400 block">Location Coordinates</span>
-          <span className="font-mono text-slate-700">
+          <span className="text-slate-400 block mb-0.5">Location Pin</span>
+          <span className="font-mono text-[#0F172A]">
             {Number(request.latitude).toFixed(4)}, {Number(request.longitude).toFixed(4)}
           </span>
         </div>
         <div>
-          <span className="text-slate-400 block">Description</span>
-          <span className="text-slate-700 italic truncate block">{request.description || 'No description'}</span>
+          <span className="text-slate-400 block mb-0.5">Description</span>
+          <span className="text-[#0F172A] italic truncate block">
+            {request.description || 'No description'}
+          </span>
         </div>
       </div>
 
       {/* Cancel Modal */}
       {showCancelModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border space-y-4">
-            <h3 className="text-base font-bold text-slate-900">Cancel Service Request</h3>
-            <p className="text-xs text-slate-500">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-[#E2E8F0] space-y-4">
+            <h3 className="font-display text-base font-bold text-[#0F172A]">
+              Cancel Service Request
+            </h3>
+            <p className="text-xs text-[#475569]">
               Are you sure you want to cancel this request? Nearby dispatch will stop immediately.
             </p>
 
@@ -223,7 +247,7 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="Reason (optional)"
-              className="w-full px-3 py-2 border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-rose-500"
+              className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-rose-500"
             />
 
             <div className="flex justify-end gap-2 pt-2">
@@ -231,7 +255,7 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => setShowCancelModal(false)}
-                className="text-xs"
+                className="text-xs rounded-xl"
               >
                 Keep Request
               </Button>
@@ -240,7 +264,7 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
                 size="sm"
                 disabled={cancelling}
                 onClick={handleCancel}
-                className="text-xs"
+                className="text-xs rounded-xl"
               >
                 {cancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Confirm Cancel'}
               </Button>

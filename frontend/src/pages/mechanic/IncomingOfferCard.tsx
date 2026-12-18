@@ -23,7 +23,6 @@ export const IncomingOfferCard: React.FC<IncomingOfferCardProps> = ({
   onAccepted,
   onRejected,
 }) => {
-  // Live local countdown timer
   const [secondsLeft, setSecondsLeft] = useState<number>(offer.seconds_left || 90);
   const [actionLoading, setActionLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -73,26 +72,26 @@ export const IncomingOfferCard: React.FC<IncomingOfferCardProps> = ({
   const isExpired = secondsLeft <= 0;
 
   return (
-    <div className="bg-white rounded-2xl border-2 border-indigo-500 p-6 sm:p-8 shadow-xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      {/* Top Banner with Bell and Timer */}
-      <div className="flex items-center justify-between pb-4 border-b">
-        <div className="flex items-center gap-2 text-indigo-600">
+    <div className="bg-white rounded-2xl border-2 border-[#F97316] p-6 sm:p-8 shadow-xl shadow-orange-500/10 relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      {/* Top Urgency Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-orange-100">
+        <div className="flex items-center gap-2.5">
           <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-600"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F97316] opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#F97316]" />
           </span>
-          <h3 className="font-bold text-base text-slate-900 flex items-center gap-1.5">
-            <BellRing className="w-5 h-5 text-indigo-600" />
-            New Roadside Breakdown Offer!
+          <h3 className="font-display font-bold text-base sm:text-lg text-[#0F172A] flex items-center gap-2">
+            <BellRing className="w-5 h-5 text-[#F97316]" />
+            New Roadside Breakdown Offer
           </h3>
         </div>
 
-        {/* Seconds left pill */}
+        {/* Warm Orange Countdown Timer */}
         <div
-          className={`flex items-center gap-1.5 px-3 py-1 rounded-full font-mono font-bold text-xs ${
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-mono font-bold text-xs border ${
             secondsLeft < 20
-              ? 'bg-rose-100 text-rose-700 animate-pulse'
-              : 'bg-indigo-50 text-indigo-700'
+              ? 'bg-[#F97316] text-white border-[#EA580C] animate-pulse'
+              : 'bg-[#FFF7ED] text-[#EA580C] border-orange-200'
           }`}
         >
           <Clock className="w-3.5 h-3.5" />
@@ -101,72 +100,78 @@ export const IncomingOfferCard: React.FC<IncomingOfferCardProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs flex items-center gap-2">
+        <div className="mt-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Breakdown Details (Privacy Rule Enforced: First name only, NO phone number) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 text-sm">
-        <div className="space-y-2">
+      {/* Breakdown Details (Privacy Rule: First name only, NO phone) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 py-5 text-sm">
+        <div className="space-y-3">
           <div>
-            <span className="text-xs text-slate-400 block">Customer</span>
-            <span className="font-bold text-slate-800 text-base">{offer.customer_name}</span>
+            <span className="text-xs font-medium text-[#475569] block">Customer</span>
+            <span className="font-display font-bold text-[#0F172A] text-lg">
+              {offer.customer_name}
+            </span>
           </div>
 
           <div>
-            <span className="text-xs text-slate-400 block">Vehicle & Problem</span>
-            <span className="font-semibold text-indigo-900 capitalize flex items-center gap-1.5">
-              <Car className="w-4 h-4 text-slate-500" />
+            <span className="text-xs font-medium text-[#475569] block mb-0.5">
+              Vehicle & Problem
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] capitalize bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1.5 rounded-xl">
+              <Car className="w-4 h-4 text-[#047857]" />
               {offer.vehicle_type} • {offer.problem_type}
             </span>
           </div>
 
           {offer.description && (
             <div>
-              <span className="text-xs text-slate-400 block">Problem Notes</span>
-              <p className="text-xs text-slate-600 italic">"{offer.description}"</p>
+              <span className="text-xs font-medium text-[#475569] block">Problem Notes</span>
+              <p className="text-xs text-[#475569] italic mt-0.5">"{offer.description}"</p>
             </div>
           )}
         </div>
 
-        <div className="space-y-2 sm:text-right">
+        <div className="space-y-3 sm:text-right flex flex-col sm:items-end justify-between">
           <div>
-            <span className="text-xs text-slate-400 block">Offered Charge</span>
-            <span className="text-2xl font-black text-emerald-600">৳{offer.offered_charge}</span>
+            <span className="text-xs font-medium text-[#475569] block">Offered Charge</span>
+            <span className="font-display text-3xl font-extrabold text-[#047857]">
+              ৳{offer.offered_charge}
+            </span>
           </div>
 
           <div>
-            <span className="text-xs text-slate-400 block">Distance to Customer</span>
-            <span className="font-bold text-slate-700 flex items-center gap-1 sm:justify-end">
-              <MapPin className="w-3.5 h-3.5 text-blue-500" />
+            <span className="text-xs font-medium text-[#475569] block">Distance to Customer</span>
+            <span className="font-bold text-[#0F172A] flex items-center gap-1 sm:justify-end mt-0.5">
+              <MapPin className="w-4 h-4 text-[#F97316]" />
               {Number(offer.distance_km).toFixed(1)} km away
             </span>
             {offer.area_name && (
-              <span className="text-xs text-slate-500 block">Near {offer.area_name}</span>
+              <span className="text-xs text-[#475569] block">Near {offer.area_name}</span>
             )}
           </div>
         </div>
       </div>
 
       {/* Action Buttons */}
-      <div className="pt-4 border-t flex items-center justify-end gap-3">
+      <div className="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
         <Button
           type="button"
           variant="outline"
           disabled={actionLoading}
           onClick={handleReject}
-          className="text-slate-600 hover:text-slate-900 gap-1.5 text-xs px-4"
+          className="w-full sm:w-auto text-[#475569] border-slate-300 hover:text-[#0F172A] hover:bg-slate-50 gap-1.5 text-xs px-5 rounded-xl"
         >
-          <X className="w-4 h-4" /> Decline
+          <X className="w-4 h-4" /> Decline Offer
         </Button>
 
         <Button
           type="button"
           disabled={actionLoading || isExpired}
           onClick={handleAccept}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-bold px-6 shadow-md text-sm"
+          className="w-full sm:w-auto bg-[#047857] hover:bg-[#065F46] text-white gap-2 font-bold px-7 h-11 rounded-xl shadow-md shadow-emerald-900/15 text-sm"
         >
           {actionLoading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
