@@ -12,13 +12,22 @@ export const getDistricts = async () => {
 };
 
 /**
- * Get all thanas for a specific district ordered by name
+ * Get all thanas for a specific district ordered by name (including primary area metadata)
  * @param {number} districtId
- * @returns {Promise<Array<{ id: number, district_id: number, name: string }>>}
+ * @returns {Promise<Array<{ id: number, district_id: number, name: string, area_id: number | null, latitude: string | null, longitude: string | null }>>}
  */
 export const getThanasByDistrictId = async (districtId) => {
   const result = await query(
-    'SELECT id, district_id, name FROM thanas WHERE district_id = $1 ORDER BY name ASC;',
+    `SELECT * FROM (
+       SELECT DISTINCT ON (t.id)
+         t.id, t.district_id, t.name,
+         a.id AS area_id, a.latitude, a.longitude
+       FROM thanas t
+       LEFT JOIN areas a ON a.thana_id = t.id
+       WHERE t.district_id = $1
+       ORDER BY t.id, a.id ASC
+     ) sub
+     ORDER BY name ASC;`,
     [districtId]
   );
   return result.rows;

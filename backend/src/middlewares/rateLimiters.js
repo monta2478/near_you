@@ -7,7 +7,7 @@ const normalizeKey = (input) => {
 
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300,
+  max: 2000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -70,6 +70,24 @@ export const loginPhoneLimiter = rateLimit({
     error: {
       code: 'TOO_MANY_REQUESTS',
       message: 'Too many login attempts for this phone number, please try again after 15 minutes',
+    },
+  },
+});
+
+export const loginEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const email =
+      typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : req.ip;
+    return `login_email_${email}`;
+  },
+  message: {
+    error: {
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many login attempts for this email, please try again after 15 minutes',
     },
   },
 });

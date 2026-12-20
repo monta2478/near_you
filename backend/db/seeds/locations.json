@@ -1,23 +1,62 @@
 [
-  {
-    "district": "Dhaka",
-    "thana": "Mirpur",
-    "area": "Mirpur",
-    "lat": 23.8223,
-    "lng": 90.3654
-  },
-  {
-    "district": "Dhaka",
-    "thana": "Uttara",
-    "area": "Uttara",
-    "lat": 23.8759,
-    "lng": 90.3795
-  },
-  {
-    "district": "Dhaka",
-    "thana": "Dhanmondi",
-    "area": "Dhanmondi",
-    "lat": 23.7461,
-    "lng": 90.3742
-  }
+  { "district": "Dhaka", "thana": "Mirpur", "area": "Mirpur", "lat": 23.8223, "lng": 90.3654 },
+  { "district": "Dhaka", "thana": "Uttara", "area": "Uttara", "lat": 23.8759, "lng": 90.3795 },
+
+  { "district": "Dhaka", "thana": "Uttara East", "area": "Uttara East", "lat": 23.8726, "lng": 90.4005 },
+  { "district": "Dhaka", "thana": "Uttara West", "area": "Uttara West", "lat": 23.8759, "lng": 90.3795 },
+  { "district": "Dhaka", "thana": "Uttarkhan", "area": "Uttarkhan", "lat": 23.8775, "lng": 90.4316 },
+  { "district": "Dhaka", "thana": "Dakshinkhan", "area": "Dakshinkhan", "lat": 23.8548, "lng": 90.4222 },
+  { "district": "Dhaka", "thana": "Turag", "area": "Turag", "lat": 23.8883, "lng": 90.3516 },
+  { "district": "Dhaka", "thana": "Airport (Bimanbandar)", "area": "Airport (Bimanbandar)", "lat": 23.8433, "lng": 90.4014 },
+  { "district": "Dhaka", "thana": "Khilkhet", "area": "Khilkhet", "lat": 23.8299, "lng": 90.4235 },
+
+  { "district": "Dhaka", "thana": "Mirpur Model", "area": "Mirpur Model", "lat": 23.8041, "lng": 90.3667 },
+  { "district": "Dhaka", "thana": "Pallabi", "area": "Pallabi", "lat": 23.8261, "lng": 90.3654 },
+  { "district": "Dhaka", "thana": "Rupnagar", "area": "Rupnagar", "lat": 23.8165, "lng": 90.3555 },
+  { "district": "Dhaka", "thana": "Kafrul", "area": "Kafrul", "lat": 23.7937, "lng": 90.3822 },
+  { "district": "Dhaka", "thana": "Bhashantek", "area": "Bhashantek", "lat": 23.8112, "lng": 90.3879 },
+  { "district": "Dhaka", "thana": "Shah Ali", "area": "Shah Ali", "lat": 23.7985, "lng": 90.3489 },
+  { "district": "Dhaka", "thana": "Darus Salam", "area": "Darus Salam", "lat": 23.7819, "lng": 90.3512 },
+
+  { "district": "Dhaka", "thana": "Gulshan", "area": "Gulshan", "lat": 23.7925, "lng": 90.4078 },
+  { "district": "Dhaka", "thana": "Banani", "area": "Banani", "lat": 23.7937, "lng": 90.4066 },
+  { "district": "Dhaka", "thana": "Cantonment", "area": "Cantonment", "lat": 23.8147, "lng": 90.3991 },
+  { "district": "Dhaka", "thana": "Badda", "area": "Badda", "lat": 23.7805, "lng": 90.4267 },
+  { "district": "Dhaka", "thana": "Bhatara", "area": "Bhatara", "lat": 23.7981, "lng": 90.4319 },
+  { "district": "Dhaka", "thana": "Rampura", "area": "Rampura", "lat": 23.7615, "lng": 90.4216 },
+  { "district": "Dhaka", "thana": "Hatirjheel", "area": "Hatirjheel", "lat": 23.7589, "lng": 90.4055 },
+
+  { "district": "Dhaka", "thana": "Tejgaon", "area": "Tejgaon", "lat": 23.7598, "lng": 90.3924 },
+  { "district": "Dhaka", "thana": "Tejgaon Industrial Area", "area": "Tejgaon Industrial Area", "lat": 23.7663, "lng": 90.4030 },
+  { "district": "Dhaka", "thana": "Sher-e-Bangla Nagar", "area": "Sher-e-Bangla Nagar", "lat": 23.7694, "lng": 90.3772 },
+  { "district": "Dhaka", "thana": "Mohammadpur", "area": "Mohammadpur", "lat": 23.7662, "lng": 90.3589 },
+  { "district": "Dhaka", "thana": "Adabor", "area": "Adabor", "lat": 23.7707, "lng": 90.3578 },
+
+  { "district": "Dhaka", "thana": "Dhanmondi", "area": "Dhanmondi", "lat": 23.7461, "lng": 90.3742 },
+  { "district": "Dhaka", "thana": "Kalabagan", "area": "Kalabagan", "lat": 23.7495, "lng": 90.3824 },
+  { "district": "Dhaka", "thana": "New Market", "area": "New Market", "lat": 23.7330, "lng": 90.3840 },
+  { "district": "Dhaka", "thana": "Hazaribagh", "area": "Hazaribagh", "lat": 23.7339, "lng": 90.3653 },
+  { "district": "Dhaka", "thana": "Shahbagh", "area": "Shahbagh", "lat": 23.7389, "lng": 90.3955 },
+  { "district": "Dhaka", "thana": "Ramna", "area": "Ramna", "lat": 23.7418, "lng": 90.4031 },
+
+  { "district": "Dhaka", "thana": "Motijheel", "area": "Motijheel", "lat": 23.7330, "lng": 90.4172 },
+  { "district": "Dhaka", "thana": "Paltan", "area": "Paltan", "lat": 23.7362, "lng": 90.4143 },
+  { "district": "Dhaka", "thana": "Shahjahanpur", "area": "Shahjahanpur", "lat": 23.7435, "lng": 90.4214 },
+  { "district": "Dhaka", "thana": "Khilgaon", "area": "Khilgaon", "lat": 23.7518, "lng": 90.4292 },
+  { "district": "Dhaka", "thana": "Sabujbagh", "area": "Sabujbagh", "lat": 23.7431, "lng": 90.4357 },
+  { "district": "Dhaka", "thana": "Mugda", "area": "Mugda", "lat": 23.7327, "lng": 90.4328 },
+
+  { "district": "Dhaka", "thana": "Lalbagh", "area": "Lalbagh", "lat": 23.7197, "lng": 90.3881 },
+  { "district": "Dhaka", "thana": "Chawkbazar", "area": "Chawkbazar", "lat": 23.7171, "lng": 90.3952 },
+  { "district": "Dhaka", "thana": "Kotwali", "area": "Kotwali", "lat": 23.7104, "lng": 90.4074 },
+  { "district": "Dhaka", "thana": "Bangshal", "area": "Bangshal", "lat": 23.7179, "lng": 90.4046 },
+  { "district": "Dhaka", "thana": "Kamrangirchar", "area": "Kamrangirchar", "lat": 23.7145, "lng": 90.3693 },
+  { "district": "Dhaka", "thana": "Sutrapur", "area": "Sutrapur", "lat": 23.7024, "lng": 90.4173 },
+
+  { "district": "Dhaka", "thana": "Wari", "area": "Wari", "lat": 23.7179, "lng": 90.4193 },
+  { "district": "Dhaka", "thana": "Gandaria", "area": "Gandaria", "lat": 23.6997, "lng": 90.4227 },
+  { "district": "Dhaka", "thana": "Jatrabari", "area": "Jatrabari", "lat": 23.7104, "lng": 90.4354 },
+  { "district": "Dhaka", "thana": "Demra", "area": "Demra", "lat": 23.7263, "lng": 90.4932 },
+  { "district": "Dhaka", "thana": "Shyampur", "area": "Shyampur", "lat": 23.6887, "lng": 90.4356 },
+  { "district": "Dhaka", "thana": "Kadamtali", "area": "Kadamtali", "lat": 23.6939, "lng": 90.4517 }
 ]

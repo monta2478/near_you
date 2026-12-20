@@ -89,7 +89,7 @@ export const NidReview: React.FC = () => {
         reject_reason: decision === 'rejected' ? rejectReason.trim() : undefined,
       });
 
-      navigate('/admin');
+      navigate('/admin/dashboard');
     } catch (err: any) {
       setErrorMsg(err.response?.data?.error?.message || `Failed to ${decision} NID`);
     } finally {
@@ -114,7 +114,7 @@ export const NidReview: React.FC = () => {
           <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-rose-600" />
           <h3 className="font-display font-bold text-lg">Error loading submission</h3>
           <p className="text-sm mt-1">{errorMsg}</p>
-          <Link to="/admin" className="mt-4 inline-block">
+          <Link to="/admin/dashboard" className="mt-4 inline-block">
             <Button variant="outline" size="sm" className="rounded-xl">
               Back to Queue
             </Button>
@@ -132,7 +132,7 @@ export const NidReview: React.FC = () => {
         {/* Top Bar */}
         <div className="flex items-center justify-between">
           <Link
-            to="/admin"
+            to="/admin/dashboard"
             className="inline-flex items-center gap-2 text-sm text-[#475569] hover:text-[#047857] font-semibold transition"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Verification Queue
@@ -179,7 +179,11 @@ export const NidReview: React.FC = () => {
                 <div>
                   <span className="text-xs text-[#475569] block">Experience & Vehicles</span>
                   <span className="text-xs text-[#475569]">
-                    {submission.experience_years} years ({submission.vehicle_types?.join(', ')})
+                    {submission.experience_years} years (
+                    {Array.isArray(submission.vehicle_types)
+                      ? submission.vehicle_types.join(', ')
+                      : String(submission.vehicle_types || 'N/A')}
+                    )
                   </span>
                 </div>
 

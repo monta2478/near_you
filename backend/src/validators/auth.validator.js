@@ -49,7 +49,15 @@ export const registerSchema = z
 export const loginSchema = z.object({
   phone: z.string().min(1, 'Phone number is required'),
   password: z.string().min(1, 'Password is required'),
+  role: z.enum(['customer', 'mechanic']).optional(),
 });
+
+export const adminLoginSchema = z
+  .object({
+    email: z.string().trim().email('Valid email address is required'),
+    password: z.string().min(1, 'Password is required'),
+  })
+  .strict();
 
 export const forgotPasswordSchema = z.object({
   phone: z.string().min(1, 'Phone number is required'),
@@ -83,6 +91,7 @@ export const updatePasswordSchema = z.object({
 export default {
   registerSchema,
   loginSchema,
+  adminLoginSchema,
   forgotPasswordSchema,
   verifyOtpSchema,
   resetPasswordSchema,

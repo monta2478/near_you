@@ -64,6 +64,30 @@ export const createRefreshToken = async (dbExecutor, userId, userAgent, ip, fami
 };
 
 /**
+ * Creates and stores a new admin refresh token in PostgreSQL
+ */
+export const createAdminRefreshToken = async (dbExecutor, adminId, userAgent, ip, familyId = null) => {
+  const queryFn = typeof dbExecutor === 'function' ? dbExecutor : dbExecutor.query.bind(dbExecutor);
+  const rawToken = randomToken(48);
+  const tokenHash = sha256Hex(rawToken);
+  const family = familyId || uuidv4();
+  const expiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
+
+  await queryFn(
+    `INSERT INTO admin_refresh_tokens (admin_id, family_id, token_hash, expires_at, user_agent, ip)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [adminId, family, tokenHash, expiresAt, userAgent || null, ip || null]
+  );
+
+  return {
+    rawToken,
+    tokenHash,
+    familyId: family,
+    expiresAt,
+  };
+};
+
+/**
  * Sets refresh token httpOnly cookie
  * @param {import('express').Response} res
  * @param {string} rawToken
@@ -95,6 +119,7 @@ export default {
   signAccessToken,
   verifyAccessToken,
   createRefreshToken,
+  createAdminRefreshToken,
   setRefreshCookie,
   clearRefreshCookie,
 };

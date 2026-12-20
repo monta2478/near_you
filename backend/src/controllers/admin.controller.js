@@ -23,10 +23,11 @@ export const getNidDetail = asyncHandler(async (req, res) => {
  */
 export const getNidImage = asyncHandler(async (req, res) => {
   const { id, side } = req.params;
-  const imagePath = await adminService.getNidImagePath(id, side);
+  const { buffer, contentType } = await adminService.getNidImageFile(id, side);
 
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-  res.sendFile(imagePath);
+  res.setHeader('Content-Type', contentType);
+  res.status(200).send(buffer);
 });
 
 /**

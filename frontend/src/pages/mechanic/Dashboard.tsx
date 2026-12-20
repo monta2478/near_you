@@ -10,27 +10,21 @@ import { Button } from '../../components/ui/button';
 import { NidBanner } from '../../components/common/NidBanner';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import {
-  LogOut,
   Wrench,
-  User,
   Power,
   ShieldCheck,
   AlertCircle,
   Clock,
-  History,
   Loader2,
-  Menu,
-  X,
 } from 'lucide-react';
 
 export const MechanicDashboard: React.FC = () => {
-  const { user, setUser, logout } = useAuth();
+  const { user, setUser } = useAuth();
   const profile = user?.mechanic_profile;
 
   const [isAvailable, setIsAvailable] = useState<boolean>(profile?.is_available || false);
   const [toggleLoading, setToggleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [incomingOffer, setIncomingOffer] = useState<IncomingDispatch | null>(null);
   const [activeJob, setActiveJob] = useState<ActiveJob | null>(null);
@@ -39,32 +33,58 @@ export const MechanicDashboard: React.FC = () => {
   const currentNidStatus = nidData?.nid_status || profile?.nid_status || 'not_submitted';
   const rejectReason = nidData?.verification?.reject_reason;
 
-  useEffect(() => {
-    const syncProfile = async () => {
-      try {
-        const [meRes, nidRes] = await Promise.all([
-          profileApi.getMe(),
-          profileMechanicApi.getNidStatus(),
-        ]);
-        if (meRes.data.data?.mechanic_profile) {
-          setIsAvailable(meRes.data.data.mechanic_profile.is_available);
-        }
-        if (nidRes.data.data) {
-          setNidData(nidRes.data.data);
-        }
-      } catch {
-        // Ignore initial background sync failure
+  const syncNidAndProfile = useCallback(async () => {
+    try {
+      const [meRes, nidRes] = await Promise.all([
+        profileApi.getMe(),
+        profileMechanicApi.getNidStatus(),
+      ]);
+
+      const freshUser = meRes.data.data;
+      const freshNid = nidRes.data.data;
+
+      if (freshNid) {
+        setNidData(freshNid);
       }
-    };
-    syncProfile();
-  }, []);
+
+      if (freshUser) {
+        setUser(freshUser);
+        if (freshUser.mechanic_profile) {
+          setIsAvailable(freshUser.mechanic_profile.is_available);
+        }
+      }
+    } catch {
+      // Ignore background sync failure
+    }
+  }, [setUser]);
+
+  useEffect(() => {
+    syncNidAndProfile();
+  }, [syncNidAndProfile]);
 
   const pollJobUpdates = useCallback(async () => {
     try {
+      let effectiveStatus = currentNidStatus;
+
+      // Only poll NID status while not yet approved; once approved, sync availability & profile automatically
+      if (currentNidStatus !== 'approved') {
+        const nidRes = await profileMechanicApi.getNidStatus();
+        const freshNid = nidRes.data.data;
+        if (freshNid) {
+          setNidData(freshNid);
+          effectiveStatus = freshNid.nid_status;
+
+          if (freshNid.nid_status !== profile?.nid_status) {
+            await syncNidAndProfile();
+            return;
+          }
+        }
+      }
+
       const jobRes = await mechanicApi.getActiveJob();
       setActiveJob(jobRes.data.data);
 
-      if (!jobRes.data.data && currentNidStatus === 'approved' && isAvailable) {
+      if (!jobRes.data.data && effectiveStatus === 'approved' && isAvailable) {
         const offerRes = await mechanicApi.getIncoming();
         setIncomingOffer(offerRes.data.data);
       } else {
@@ -73,7 +93,7 @@ export const MechanicDashboard: React.FC = () => {
     } catch {
       // Ignore background poll errors
     }
-  }, [currentNidStatus, isAvailable]);
+  }, [currentNidStatus, isAvailable, profile?.nid_status, syncNidAndProfile]);
 
   usePolling(pollJobUpdates, 4000, true);
 
@@ -111,91 +131,7 @@ export const MechanicDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      {/* Sticky Glassmorphic Header */}
-      <header className="bg-white/80 backdrop-blur-md border-b border-[#E2E8F0] sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center gap-4">
-          <Link to="/mechanic" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#ECFDF5] border border-emerald-200 flex items-center justify-center text-[#047857]">
-              <Wrench className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-display font-extrabold text-lg text-[#0F172A]">
-                Near<span className="text-[#047857]">You</span>
-              </span>
-              <span className="ml-2 hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#ECFDF5] text-[#047857] border border-emerald-200">
-                Mechanic Portal
-              </span>
-            </div>
-          </Link>
-
-          <div className="hidden sm:flex items-center gap-2">
-            <Link to="/mechanic/history">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-[#475569] hover:text-[#047857] hover:bg-[#ECFDF5] text-xs rounded-xl"
-              >
-                <History className="w-4 h-4" />
-                <span>Job History</span>
-              </Button>
-            </Link>
-
-            <Link to="/mechanic/profile">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-[#0F172A] hover:text-[#047857] hover:bg-[#ECFDF5] text-xs rounded-xl"
-              >
-                <User className="w-4 h-4" />
-                <span>{profile?.garage_name || user?.full_name?.split(' ')[0]}</span>
-              </Button>
-            </Link>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={logout}
-              className="gap-1.5 text-xs rounded-xl border-slate-200 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Logout
-            </Button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="sm:hidden p-2 rounded-xl border border-slate-200 bg-white text-[#0F172A]"
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-
-        {mobileMenuOpen && (
-          <div className="sm:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 shadow-md">
-            <Link to="/mechanic/history" onClick={() => setMobileMenuOpen(false)}>
-              <Button variant="ghost" className="w-full justify-start gap-2 text-sm text-[#475569]">
-                <History className="w-4 h-4" /> Job History
-              </Button>
-            </Link>
-            <Link to="/mechanic/profile" onClick={() => setMobileMenuOpen(false)}>
-              <Button variant="ghost" className="w-full justify-start gap-2 text-sm text-[#0F172A]">
-                <User className="w-4 h-4" /> Garage Profile
-              </Button>
-            </Link>
-            <Button
-              variant="outline"
-              onClick={logout}
-              className="w-full justify-start gap-2 text-sm text-rose-600 border-rose-200 hover:bg-rose-50"
-            >
-              <LogOut className="w-4 h-4" /> Logout
-            </Button>
-          </div>
-        )}
-      </header>
-
+    <div className="flex-1 bg-[#F8FAFC] flex flex-col">
       {/* Main Body */}
       <main className="max-w-5xl mx-auto w-full p-4 sm:p-6 flex-1 space-y-6">
         <NidBanner status={currentNidStatus} rejectReason={rejectReason} />
@@ -286,9 +222,18 @@ export const MechanicDashboard: React.FC = () => {
                 <p>
                   <span className="font-medium text-[#0F172A]">Supported:</span>{' '}
                   <span className="capitalize">
-                    {profile?.vehicle_types?.join(', ') || 'None'}
+                    {Array.isArray(profile?.vehicle_types)
+                      ? profile.vehicle_types.join(', ')
+                      : String(profile?.vehicle_types || 'None')}
                   </span>
                 </p>
+                {user?.area_name && (
+                  <p>
+                    <span className="font-medium text-[#0F172A]">Location:</span>{' '}
+                    {user.area_name}, {user.thana_name}, {user.district_name}
+                    {user.address_line ? ` (${user.address_line})` : ''}
+                  </p>
+                )}
               </div>
             </div>
 

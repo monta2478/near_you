@@ -48,7 +48,6 @@ const envSchema = z.object({
   SUPABASE_NID_BUCKET: z.string().default('mechanics_nid'),
 
   // NID
-  NID_STORAGE_DIR: z.string().default('./storage/nid'),
   NID_ENCRYPTION_KEY: z.string().refine(
     (val) => {
       try {
@@ -65,11 +64,6 @@ const envSchema = z.object({
   SEARCH_RADIUS_KM: z.coerce.number().positive().default(5),
   DISPATCH_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(90),
   REQUEST_MAX_LIFETIME_MINUTES: z.coerce.number().int().positive().default(10),
-
-  // Admin seed
-  ADMIN_SEED_NAME: z.string().default('Admin'),
-  ADMIN_SEED_PHONE: z.string().regex(/^01[3-9]\d{8}$/, 'ADMIN_SEED_PHONE must be a valid Bangladeshi 11-digit phone number (e.g. 017XXXXXXXX)'),
-  ADMIN_SEED_PASSWORD: z.string().min(8, 'ADMIN_SEED_PASSWORD must be at least 8 characters long'),
 });
 
 const parsed = envSchema.safeParse(process.env);

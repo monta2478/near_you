@@ -5,7 +5,7 @@ import { Compass, ArrowLeft } from 'lucide-react';
 
 export const NotFound: React.FC = () => {
   return (
-    <div className="min-h-screen bg-dot-grid flex flex-col items-center justify-center p-6 text-center">
+    <div className="flex-1 bg-dot-grid flex flex-col items-center justify-center p-6 text-center">
       <div className="max-w-md w-full bg-white rounded-2xl border border-[#E2E8F0] p-8 sm:p-10 shadow-sm space-y-5">
         <div className="w-16 h-16 bg-[#ECFDF5] text-[#047857] border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto">
           <Compass className="w-8 h-8" />

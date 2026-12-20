@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { requestApi } from '../../api/requestApi';
-import useLocations from '../../hooks/useLocations';
+import { DhakaThanaSelect } from '../../components/common/DhakaThanaSelect';
 import { Button } from '../../components/ui/button';
 import {
   Car,
@@ -37,13 +37,15 @@ interface NewRequestFormProps {
   defaultLat?: number | null;
   defaultLng?: number | null;
   defaultAreaId?: number | null;
-  onRequestCreated: () => void;
+  defaultLocationLabel?: string | null;
+  onRequestCreated: () => Promise<void> | void;
 }
 
 export const NewRequestForm: React.FC<NewRequestFormProps> = ({
   defaultLat,
   defaultLng,
   defaultAreaId,
+  defaultLocationLabel,
   onRequestCreated,
 }) => {
   const [vehicleType, setVehicleType] = useState<string>('car');
@@ -51,8 +53,13 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
   const [description, setDescription] = useState('');
   const [offeredCharge, setOfferedCharge] = useState<number | string>(500);
 
-  const [customLat, setCustomLat] = useState<number | null>(defaultLat || null);
-  const [customLng, setCustomLng] = useState<number | null>(defaultLng || null);
+  const [customLat, setCustomLat] = useState<number | null>(
+    defaultLat !== null && defaultLat !== undefined ? Number(defaultLat) : null
+  );
+  const [customLng, setCustomLng] = useState<number | null>(
+    defaultLng !== null && defaultLng !== undefined ? Number(defaultLng) : null
+  );
+  const [manualLocationSet, setManualLocationSet] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
 
@@ -60,17 +67,20 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [showLocationPicker, setShowLocationPicker] = useState(false);
-  const {
-    districts,
-    thanas,
-    areas,
-    selectedDistrictId,
-    selectedThanaId,
-    selectedAreaId,
-    handleDistrictChange,
-    handleThanaChange,
-    handleAreaChange,
-  } = useLocations();
+  const [selectedThanaName, setSelectedThanaName] = useState('');
+  const [selectedAreaId, setSelectedAreaId] = useState<number | null>(defaultAreaId ?? null);
+
+  useEffect(() => {
+    if (!manualLocationSet) {
+      setCustomLat(
+        defaultLat !== null && defaultLat !== undefined ? Number(defaultLat) : null
+      );
+      setCustomLng(
+        defaultLng !== null && defaultLng !== undefined ? Number(defaultLng) : null
+      );
+      setSelectedAreaId(defaultAreaId ?? null);
+    }
+  }, [defaultLat, defaultLng, defaultAreaId, manualLocationSet]);
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -83,6 +93,9 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        setManualLocationSet(true);
+        setSelectedThanaName('');
+        setSelectedAreaId(defaultAreaId ?? null);
         setCustomLat(pos.coords.latitude);
         setCustomLng(pos.coords.longitude);
         setGeoLoading(false);
@@ -90,7 +103,7 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
       },
       (err) => {
         setGeoLoading(false);
-        setGeoMsg(`Could not get GPS location (${err.message}). Using default coordinates.`);
+        setGeoMsg(`Could not get GPS location (${err.message}). Using saved area coordinates.`);
       },
       { timeout: 10000, enableHighAccuracy: true }
     );
@@ -109,17 +122,14 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
     try {
       setLoading(true);
 
-      let finalLat = customLat;
-      let finalLng = customLng;
-      let finalAreaId = defaultAreaId;
+      const finalLat = customLat;
+      const finalLng = customLng;
+      const finalAreaId = selectedAreaId ?? defaultAreaId;
 
-      if (selectedAreaId) {
-        const chosen = areas.find((a) => a.id === selectedAreaId);
-        if (chosen) {
-          finalLat = Number(chosen.latitude);
-          finalLng = Number(chosen.longitude);
-          finalAreaId = chosen.id;
-        }
+      if (!finalLat || !finalLng) {
+        setErrorMsg('Location is required. Please use GPS or select your Dhaka Thana.');
+        setLoading(false);
+        return;
       }
 
       await requestApi.create({
@@ -127,12 +137,12 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
         problem_type: problemType as any,
         description: description.trim() || undefined,
         offered_charge: chargeNum,
-        latitude: finalLat || undefined,
-        longitude: finalLng || undefined,
+        latitude: Number(finalLat),
+        longitude: Number(finalLng),
         area_id: finalAreaId || undefined,
       });
 
-      onRequestCreated();
+      await onRequestCreated();
     } catch (err: any) {
       setErrorMsg(err.response?.data?.error?.message || 'Failed to submit service request');
     } finally {
@@ -291,66 +301,44 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
 
           {geoMsg && <p className="text-xs font-medium text-[#047857] mb-2">{geoMsg}</p>}
 
-          {customLat && customLng && (
-            <div className="text-xs text-[#475569] bg-[#F8FAFC] p-3 rounded-xl border border-[#E2E8F0] flex items-center justify-between mb-3">
-              <span>Target Coordinates:</span>
-              <span className="font-mono font-semibold text-[#0F172A]">
-                {Number(customLat).toFixed(5)}, {Number(customLng).toFixed(5)}
+          {(selectedThanaName || (customLat && customLng)) && (
+            <div className="text-xs text-[#475569] bg-[#F8FAFC] p-3 rounded-xl border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span>
+                {selectedThanaName
+                  ? `Selected Area: ${selectedThanaName}, Dhaka`
+                  : defaultLocationLabel && !manualLocationSet
+                  ? `Saved Area: ${defaultLocationLabel}`
+                  : 'Target Coordinates:'}
               </span>
+              {customLat && customLng && (
+                <span className="font-mono font-semibold text-[#0F172A]">
+                  {Number(customLat).toFixed(5)}, {Number(customLng).toFixed(5)}
+                </span>
+              )}
             </div>
           )}
 
           {showLocationPicker && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] mb-3">
-              <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1">District</label>
-                <select
-                  value={selectedDistrictId}
-                  onChange={(e) => handleDistrictChange(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:ring-2 focus:ring-emerald-600 outline-none"
-                >
-                  <option value="">Select District</option>
-                  {districts.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
+            <div className="p-3.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] mb-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-semibold text-[#0F172A]">
+                  Select Dhaka Thana / Area
+                </label>
+                <span className="text-[11px] font-medium text-[#047857]">50 DMP Thanas</span>
               </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1">Thana</label>
-                <select
-                  disabled={!selectedDistrictId}
-                  value={selectedThanaId}
-                  onChange={(e) => handleThanaChange(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white disabled:bg-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none"
-                >
-                  <option value="">Select Thana</option>
-                  {thanas.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1">Area</label>
-                <select
-                  disabled={!selectedThanaId}
-                  value={selectedAreaId}
-                  onChange={(e) => handleAreaChange(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full px-2.5 py-2 border border-slate-300 rounded-xl text-xs bg-white disabled:bg-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none"
-                >
-                  <option value="">Select Area</option>
-                  {areas.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <DhakaThanaSelect
+                value={selectedThanaName}
+                onChange={({ thanaName, areaId, lat, lng }) => {
+                  setSelectedThanaName(thanaName);
+                  setSelectedAreaId(areaId);
+                  if (lat !== null && lng !== null) {
+                    setManualLocationSet(true);
+                    setCustomLat(lat);
+                    setCustomLng(lng);
+                    setGeoMsg(null);
+                  }
+                }}
+              />
             </div>
           )}
         </div>

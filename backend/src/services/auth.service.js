@@ -15,6 +15,7 @@ import {
 import {
   signAccessToken,
   createRefreshToken,
+  createAdminRefreshToken,
 } from './token.service.js';
 import { sendSms } from './sms.service.js';
 
@@ -35,6 +36,11 @@ const sanitizeUser = (user, mechanicProfile = null) => {
     full_name: user.full_name,
     phone: user.phone,
     area_id: user.area_id,
+    area_name: user.area_name || null,
+    thana_id: user.thana_id || null,
+    thana_name: user.thana_name || null,
+    district_id: user.district_id || null,
+    district_name: user.district_name || null,
     address_line: user.address_line,
     latitude: user.latitude ? Number(user.latitude) : null,
     longitude: user.longitude ? Number(user.longitude) : null,
@@ -54,6 +60,14 @@ const sanitizeUser = (user, mechanicProfile = null) => {
 
   return sanitized;
 };
+
+const sanitizeAdmin = (admin) => ({
+  id: admin.id,
+  role: 'admin',
+  full_name: admin.full_name,
+  email: admin.email,
+  created_at: admin.created_at,
+});
 
 /**
  * Register a customer or mechanic
@@ -147,13 +161,17 @@ export const register = async (data) => {
 /**
  * Log in a user
  */
-export const login = async ({ phone, password, userAgent, ip }) => {
+export const login = async ({ phone, password, role, userAgent, ip }) => {
   const normalizedPhone = normalizePhone(phone);
 
   const { rows: users } = await query(
-    `SELECT u.*, mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status
+    `SELECT u.*, mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status,
+            a.name AS area_name, t.id AS thana_id, t.name AS thana_name, d.id AS district_id, d.name AS district_name
      FROM users u
      LEFT JOIN mechanic_profiles mp ON mp.user_id = u.id
+     LEFT JOIN areas a ON a.id = u.area_id
+     LEFT JOIN thanas t ON t.id = a.thana_id
+     LEFT JOIN districts d ON d.id = t.district_id
      WHERE u.phone = $1`,
     [normalizedPhone]
   );
@@ -194,6 +212,16 @@ export const login = async ({ phone, password, userAgent, ip }) => {
     throw new AppError(403, 'ACCOUNT_INACTIVE', 'Account is deactivated');
   }
 
+  // Enforce strict role matching when role is supplied (never lock out admin)
+  if (role && user.role !== 'admin' && user.role !== role) {
+    const actualRoleLabel = user.role === 'mechanic' ? 'Mechanic' : 'Customer';
+    throw new AppError(
+      403,
+      'ROLE_MISMATCH',
+      `This account is registered as a ${actualRoleLabel}. Please select ${actualRoleLabel} to sign in.`
+    );
+  }
+
   // Reset failed login counter on success
   await query(
     'UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = $1',
@@ -207,6 +235,132 @@ export const login = async ({ phone, password, userAgent, ip }) => {
     accessToken,
     rawRefreshToken: refreshToken.rawToken,
     user: sanitizeUser(user),
+  };
+};
+
+/**
+ * Log in an admin via email + password against dedicated admins table
+ */
+export const adminLogin = async ({ email, password, userAgent, ip }) => {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const { rows: admins } = await query(
+    `SELECT * FROM admins WHERE LOWER(email) = $1`,
+    [normalizedEmail]
+  );
+
+  if (admins.length === 0) {
+    await bcrypt.compare(password, DUMMY_HASH);
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  }
+
+  const admin = admins[0];
+
+  if (admin.locked_until && new Date(admin.locked_until) > new Date()) {
+    throw new AppError(
+      429,
+      'ACCOUNT_LOCKED',
+      'Too many failed attempts. Account is locked. Please try again after 15 minutes.'
+    );
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, admin.password_hash);
+
+  if (!isPasswordValid) {
+    const newCount = (admin.failed_login_count || 0) + 1;
+    let lockUntil = null;
+    if (newCount >= 5) {
+      lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+    }
+    await query(
+      'UPDATE admins SET failed_login_count = $1, locked_until = $2 WHERE id = $3',
+      [newCount, lockUntil, admin.id]
+    );
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+  }
+
+  if (!admin.is_active) {
+    throw new AppError(403, 'ACCOUNT_INACTIVE', 'Account is deactivated');
+  }
+
+  await query(
+    'UPDATE admins SET failed_login_count = 0, locked_until = NULL WHERE id = $1',
+    [admin.id]
+  );
+
+  const accessToken = signAccessToken({ id: admin.id, role: 'admin' });
+  const refreshToken = await createAdminRefreshToken(query, admin.id, userAgent, ip);
+
+  return {
+    accessToken,
+    rawRefreshToken: refreshToken.rawToken,
+    user: sanitizeAdmin(admin),
+  };
+};
+
+/**
+ * Rotate admin refresh token with reuse detection
+ */
+const refreshAdminSession = async ({ tokenRecord, userAgent, ip }) => {
+  if (tokenRecord.revoked_at) {
+    const revokedTime = new Date(tokenRecord.revoked_at).getTime();
+    if (Date.now() - revokedTime < 10000) {
+      throw new AppError(401, 'TOKEN_RECENTLY_ROTATED', 'Token was recently rotated');
+    }
+    await query(
+      'UPDATE admin_refresh_tokens SET revoked_at = now() WHERE family_id = $1',
+      [tokenRecord.family_id]
+    );
+    throw new AppError(401, 'TOKEN_REUSE_DETECTED', 'Token reuse detected. Family revoked.');
+  }
+
+  if (new Date(tokenRecord.expires_at) < new Date()) {
+    throw new AppError(401, 'TOKEN_EXPIRED', 'Refresh token expired');
+  }
+
+  const { rows: admins } = await query('SELECT * FROM admins WHERE id = $1', [
+    tokenRecord.admin_id,
+  ]);
+
+  if (admins.length === 0 || !admins[0].is_active) {
+    await query(
+      'UPDATE admin_refresh_tokens SET revoked_at = now() WHERE family_id = $1',
+      [tokenRecord.family_id]
+    );
+    throw new AppError(401, 'UNAUTHORIZED', 'Admin account not found or inactive');
+  }
+
+  const admin = admins[0];
+
+  const nextToken = await withTransaction(async (client) => {
+    const newRefresh = await createAdminRefreshToken(
+      client,
+      admin.id,
+      userAgent,
+      ip,
+      tokenRecord.family_id
+    );
+
+    const { rows: newRows } = await client.query(
+      'SELECT id FROM admin_refresh_tokens WHERE token_hash = $1',
+      [newRefresh.tokenHash]
+    );
+    const newId = newRows[0].id;
+
+    await client.query(
+      'UPDATE admin_refresh_tokens SET revoked_at = now(), replaced_by = $1 WHERE id = $2',
+      [newId, tokenRecord.id]
+    );
+
+    return newRefresh;
+  });
+
+  const accessToken = signAccessToken({ id: admin.id, role: 'admin' });
+
+  return {
+    accessToken,
+    rawRefreshToken: nextToken.rawToken,
+    user: sanitizeAdmin(admin),
   };
 };
 
@@ -226,7 +380,17 @@ export const refresh = async ({ rawRefreshToken, userAgent, ip }) => {
   );
 
   if (tokens.length === 0) {
-    throw new AppError(401, 'UNAUTHORIZED', 'Invalid refresh token');
+    // Check admin refresh tokens table
+    const { rows: adminTokens } = await query(
+      'SELECT * FROM admin_refresh_tokens WHERE token_hash = $1',
+      [tokenHash]
+    );
+
+    if (adminTokens.length === 0) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Invalid refresh token');
+    }
+
+    return refreshAdminSession({ tokenRecord: adminTokens[0], userAgent, ip });
   }
 
   const tokenRecord = tokens[0];
@@ -252,9 +416,13 @@ export const refresh = async ({ rawRefreshToken, userAgent, ip }) => {
 
   // Verify user is active
   const { rows: users } = await query(
-    `SELECT u.*, mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status
+    `SELECT u.*, mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status,
+            a.name AS area_name, t.id AS thana_id, t.name AS thana_name, d.id AS district_id, d.name AS district_name
      FROM users u
      LEFT JOIN mechanic_profiles mp ON mp.user_id = u.id
+     LEFT JOIN areas a ON a.id = u.area_id
+     LEFT JOIN thanas t ON t.id = a.thana_id
+     LEFT JOIN districts d ON d.id = t.district_id
      WHERE u.id = $1`,
     [tokenRecord.user_id]
   );
@@ -314,6 +482,12 @@ export const logout = async (rawRefreshToken) => {
     `UPDATE refresh_tokens 
      SET revoked_at = now() 
      WHERE family_id = (SELECT family_id FROM refresh_tokens WHERE token_hash = $1)`,
+    [tokenHash]
+  );
+  await query(
+    `UPDATE admin_refresh_tokens 
+     SET revoked_at = now() 
+     WHERE family_id = (SELECT family_id FROM admin_refresh_tokens WHERE token_hash = $1)`,
     [tokenHash]
   );
 };
@@ -503,12 +677,31 @@ export const resetPassword = async ({ resetToken, newPassword }) => {
 /**
  * Get profile for authenticated user
  */
-export const getMe = async (userId) => {
+export const getMe = async (userId, role = null) => {
+  if (role === 'admin') {
+    const { rows } = await query(
+      `SELECT id, full_name, email, created_at
+       FROM admins
+       WHERE id = $1`,
+      [userId]
+    );
+
+    if (rows.length === 0) {
+      throw new AppError(404, 'NOT_FOUND', 'Admin profile not found');
+    }
+
+    return sanitizeAdmin(rows[0]);
+  }
+
   const { rows } = await query(
     `SELECT u.id, u.role, u.full_name, u.phone, u.area_id, u.address_line, u.latitude, u.longitude, u.created_at,
-            mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status
+            mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status,
+            a.name AS area_name, t.id AS thana_id, t.name AS thana_name, d.id AS district_id, d.name AS district_name
      FROM users u
      LEFT JOIN mechanic_profiles mp ON mp.user_id = u.id
+     LEFT JOIN areas a ON a.id = u.area_id
+     LEFT JOIN thanas t ON t.id = a.thana_id
+     LEFT JOIN districts d ON d.id = t.district_id
      WHERE u.id = $1`,
     [userId]
   );
@@ -534,7 +727,7 @@ export const updateMe = async (userId, data) => {
   }
   if (data.address_line !== undefined) {
     fields.push(`address_line = $${index++}`);
-    values.push(data.address_line);
+    values.push(data.address_line.trim() || null);
   }
   if (data.area_id !== undefined) {
     const { rows: areaRows } = await query(
@@ -612,9 +805,13 @@ export const updatePassword = async ({ userId, currentPassword, newPassword, use
   });
 
   const { rows: updatedUser } = await query(
-    `SELECT u.*, mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status
+    `SELECT u.*, mp.garage_name, mp.vehicle_types, mp.experience_years, mp.is_available, mp.nid_status,
+            a.name AS area_name, t.id AS thana_id, t.name AS thana_name, d.id AS district_id, d.name AS district_name
      FROM users u
      LEFT JOIN mechanic_profiles mp ON mp.user_id = u.id
+     LEFT JOIN areas a ON a.id = u.area_id
+     LEFT JOIN thanas t ON t.id = a.thana_id
+     LEFT JOIN districts d ON d.id = t.district_id
      WHERE u.id = $1`,
     [userId]
   );
@@ -631,6 +828,7 @@ export const updatePassword = async ({ userId, currentPassword, newPassword, use
 export default {
   register,
   login,
+  adminLogin,
   refresh,
   logout,
   forgotPassword,

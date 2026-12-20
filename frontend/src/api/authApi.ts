@@ -17,11 +17,18 @@ export interface RegisterPayload {
 export interface LoginPayload {
   phone: string;
   password: string;
+  role?: 'customer' | 'mechanic';
+}
+
+export interface AdminLoginPayload {
+  email: string;
+  password: string;
 }
 
 export const authApi = {
   register: (payload: RegisterPayload) => client.post('/auth/register', payload),
   login: (payload: LoginPayload) => client.post('/auth/login', payload),
+  adminLogin: (payload: AdminLoginPayload) => client.post('/auth/admin/login', payload),
   refresh: () => bareClient.post('/auth/refresh'),
   logout: () => bareClient.post('/auth/logout'),
   forgotPassword: (phone: string) => client.post('/auth/forgot-password', { phone }),

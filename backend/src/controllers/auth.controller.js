@@ -10,11 +10,28 @@ export const register = asyncHandler(async (req, res) => {
 });
 
 export const login = asyncHandler(async (req, res) => {
-  const { phone, password } = req.body;
+  const { phone, password, role } = req.body;
   const userAgent = req.headers['user-agent'];
   const ip = req.ip;
 
-  const result = await authService.login({ phone, password, userAgent, ip });
+  const result = await authService.login({ phone, password, role, userAgent, ip });
+
+  setRefreshCookie(res, result.rawRefreshToken);
+
+  res.status(200).json({
+    data: {
+      accessToken: result.accessToken,
+      user: result.user,
+    },
+  });
+});
+
+export const adminLogin = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+  const userAgent = req.headers['user-agent'];
+  const ip = req.ip;
+
+  const result = await authService.adminLogin({ email, password, userAgent, ip });
 
   setRefreshCookie(res, result.rawRefreshToken);
 
@@ -76,6 +93,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
 export default {
   register,
   login,
+  adminLogin,
   refresh,
   logout,
   forgotPassword,

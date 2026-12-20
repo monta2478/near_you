@@ -127,7 +127,7 @@ export const ForgotPassword: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dot-grid flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="flex-1 bg-dot-grid flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <Link to="/" className="flex items-center justify-center gap-2.5">
           <div className="p-2.5 bg-[#047857] text-white rounded-xl shadow-md shadow-emerald-900/15">

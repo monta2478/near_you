@@ -3,7 +3,7 @@ import * as authService from '../services/auth.service.js';
 import { setRefreshCookie } from '../services/token.service.js';
 
 export const getMe = asyncHandler(async (req, res) => {
-  const user = await authService.getMe(req.user.id);
+  const user = await authService.getMe(req.user.id, req.user.role);
   res.status(200).json({ data: user });
 });
 

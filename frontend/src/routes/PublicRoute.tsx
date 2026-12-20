@@ -9,7 +9,7 @@ export const getRoleHomePath = (role: 'customer' | 'mechanic' | 'admin'): string
     case 'mechanic':
       return '/mechanic';
     case 'admin':
-      return '/admin';
+      return '/admin/dashboard';
     default:
       return '/';
   }

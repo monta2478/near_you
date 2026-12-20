@@ -102,6 +102,50 @@ export const useLocations = () => {
     [areas]
   );
 
+  // Pre-populate cascading District -> Thana -> Area dropdowns (e.g., on Profile edit)
+  const initializeLocation = useCallback(
+    async (
+      districtId?: number | null,
+      thanaId?: number | null,
+      areaId?: number | null
+    ) => {
+      if (!districtId) return;
+
+      setSelectedDistrictId(districtId);
+      setIsLoadingThanas(true);
+      if (thanaId) setIsLoadingAreas(true);
+
+      try {
+        const [thanasRes, areasRes] = await Promise.all([
+          locationApi.getThanas(districtId),
+          thanaId ? locationApi.getAreas(thanaId) : Promise.resolve(null),
+        ]);
+
+        setThanas(thanasRes.data.data);
+
+        if (thanaId) {
+          setSelectedThanaId(thanaId);
+        }
+
+        if (areasRes) {
+          const loadedAreas: Area[] = areasRes.data.data;
+          setAreas(loadedAreas);
+          if (areaId) {
+            setSelectedAreaId(areaId);
+            const matched = loadedAreas.find((a) => a.id === areaId) || null;
+            setSelectedArea(matched);
+          }
+        }
+      } catch (err: any) {
+        setError(err.response?.data?.error?.message || 'Failed to load saved location');
+      } finally {
+        setIsLoadingThanas(false);
+        setIsLoadingAreas(false);
+      }
+    },
+    []
+  );
+
   return {
     districts,
     thanas,
@@ -117,6 +161,7 @@ export const useLocations = () => {
     handleDistrictChange,
     handleThanaChange,
     handleAreaChange,
+    initializeLocation,
   };
 };
 

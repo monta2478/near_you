@@ -9,6 +9,9 @@ export interface Thana {
   id: number;
   district_id: number;
   name: string;
+  area_id?: number | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }
 
 export interface Area {

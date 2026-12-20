@@ -1,44 +1,39 @@
 import bcrypt from 'bcrypt';
-import { env } from '../src/config/env.js';
 import { pool } from '../src/config/db.js';
-import { normalizePhone } from '../src/utils/phone.js';
 
+/**
+ * Usage: node scripts/seed-admin.js <email> <password> [full_name]
+ */
 const seedAdmin = async () => {
-  console.log('🔄 Checking / Seeding default admin user...');
+  const emailArg = process.argv[2] || process.env.ADMIN_SEED_EMAIL;
+  const passwordArg = process.argv[3] || process.env.ADMIN_SEED_PASSWORD;
+  const fullName = process.argv[4] || process.env.ADMIN_SEED_NAME || 'Admin';
 
-  const normalizedPhone = normalizePhone(env.ADMIN_SEED_PHONE);
-
-  // Check if admin with this phone or role already exists
-  const { rows: existingRows } = await pool.query(
-    `SELECT id, role, full_name, phone FROM users WHERE phone = $1 OR role = 'admin'`,
-    [normalizedPhone]
-  );
-
-  if (existingRows.length > 0) {
-    console.log(`ℹ️ Admin user already exists (${existingRows[0].full_name} - ${existingRows[0].phone}), skipping.`);
-    await pool.end();
-    return;
+  if (!emailArg || !passwordArg) {
+    console.error('Usage: node scripts/seed-admin.js <email> <password> [full_name]');
+    process.exit(1);
   }
 
-  // Hash password with bcrypt cost 12
-  const passwordHash = await bcrypt.hash(env.ADMIN_SEED_PASSWORD, 12);
+  const email = emailArg.trim().toLowerCase();
+  const passwordHash = await bcrypt.hash(passwordArg, 12);
+
+  await pool.query(`DELETE FROM users WHERE role = 'admin'`);
 
   const { rows } = await pool.query(
-    `INSERT INTO users (role, full_name, phone, password_hash, is_active)
-     VALUES ('admin', $1, $2, $3, TRUE)
-     RETURNING id, role, full_name, phone, created_at`,
-    [env.ADMIN_SEED_NAME, normalizedPhone, passwordHash]
+    `INSERT INTO admins (full_name, email, password_hash, is_active, failed_login_count, locked_until)
+     VALUES ($1, $2, $3, TRUE, 0, NULL)
+     ON CONFLICT (email) DO UPDATE
+       SET full_name = EXCLUDED.full_name,
+           password_hash = EXCLUDED.password_hash,
+           is_active = TRUE,
+           failed_login_count = 0,
+           locked_until = NULL,
+           updated_at = now()
+     RETURNING id, full_name, email, is_active, created_at`,
+    [fullName, email, passwordHash]
   );
 
-  console.log('✅ Default admin user created successfully:');
-  console.log({
-    id: rows[0].id,
-    role: rows[0].role,
-    name: rows[0].full_name,
-    phone: rows[0].phone,
-    created_at: rows[0].created_at,
-  });
-
+  console.log('✅ Admin record saved in admins table:', rows[0]);
   await pool.end();
 };
 

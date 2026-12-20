@@ -25,8 +25,26 @@ export const authenticate = async (req, res, next) => {
     return next(new AppError(401, 'UNAUTHORIZED', 'Invalid access token'));
   }
 
-  // Load user from database to ensure fresh role and active state
+  // Load account from database to ensure fresh role and active state
   try {
+    if (decoded.role === 'admin') {
+      const { rows } = await query(
+        'SELECT id, is_active FROM admins WHERE id = $1',
+        [decoded.sub]
+      );
+
+      if (rows.length === 0 || !rows[0].is_active) {
+        return next(new AppError(401, 'UNAUTHORIZED', 'Admin account not found or inactive'));
+      }
+
+      req.user = {
+        id: rows[0].id,
+        role: 'admin',
+      };
+
+      return next();
+    }
+
     const { rows } = await query(
       'SELECT id, role, is_active FROM users WHERE id = $1',
       [decoded.sub]

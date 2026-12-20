@@ -41,14 +41,23 @@ client.interceptors.request.use(
   (error: AxiosError) => Promise.reject(error)
 );
 
-// Single-flight refresh token queue
-let refreshPromise: Promise<string> | null = null;
+// Single-flight refresh promise shared across interceptors and AuthContext bootstrap
+let refreshSessionPromise: Promise<{ accessToken: string; user: any }> | null = null;
 
-const refreshAccessToken = async (): Promise<string> => {
-  const response = await bareClient.post('/auth/refresh');
-  const newAccessToken = response.data.data.accessToken;
-  setAccessToken(newAccessToken);
-  return newAccessToken;
+export const refreshSessionSingleFlight = (): Promise<{ accessToken: string; user: any }> => {
+  if (!refreshSessionPromise) {
+    refreshSessionPromise = bareClient
+      .post('/auth/refresh')
+      .then((response) => {
+        const { accessToken, user } = response.data.data;
+        setAccessToken(accessToken);
+        return { accessToken, user };
+      })
+      .finally(() => {
+        refreshSessionPromise = null;
+      });
+  }
+  return refreshSessionPromise;
 };
 
 // Response interceptor: single-flight 401 handler
@@ -57,26 +66,24 @@ client.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    // Don't intercept auth routes (login, register, forgot-password, refresh)
+    // Don't intercept auth routes (login, admin/login, register, forgot-password, refresh)
     const isAuthCall = originalRequest?.url?.startsWith('/auth/');
 
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthCall) {
       originalRequest._retry = true;
 
       try {
-        refreshPromise = refreshPromise || refreshAccessToken().finally(() => {
-          refreshPromise = null;
-        });
-
-        const newToken = await refreshPromise;
+        const { accessToken } = await refreshSessionSingleFlight();
         if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         }
         return client(originalRequest);
       } catch (refreshErr) {
         clearSession();
-        if (window.location.pathname !== '/login') {
-          window.location.assign('/login');
+        const pathname = window.location.pathname;
+        const targetLogin = pathname.startsWith('/admin') ? '/admin/login' : '/login';
+        if (pathname !== '/login' && pathname !== '/admin/login') {
+          window.location.assign(targetLogin);
         }
         return Promise.reject(refreshErr);
       }

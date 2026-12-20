@@ -1,14 +1,29 @@
-import path from 'path';
-import fs from 'fs';
+import { fileTypeFromBuffer } from 'file-type';
 import { env } from '../config/env.js';
 import { query, withTransaction } from '../config/db.js';
+import supabase from '../config/supabase.js';
 import { AppError } from '../utils/AppError.js';
 import { decryptAesGcm } from '../utils/crypto.js';
 
-const resolvedStorageDir = path.resolve(env.NID_STORAGE_DIR);
+const parseVehicleTypes = (vt) => {
+  if (Array.isArray(vt)) return vt;
+  if (typeof vt === 'string') {
+    return vt.replace(/^\{|\}$/g, '').split(',').filter(Boolean);
+  }
+  return [];
+};
+
+const safeDecryptNid = (encrypted) => {
+  if (!encrypted) return null;
+  try {
+    return decryptAesGcm(encrypted, env.NID_ENCRYPTION_KEY);
+  } catch {
+    return '***DECRYPTION_ERROR***';
+  }
+};
 
 /**
- * Gets paginated NID verification submissions
+ * Gets paginated NID verification submissions (includes decrypted NID for admin queue)
  */
 export const listNidVerifications = async ({ status, page = 1, limit = 20 }) => {
   const offset = (page - 1) * limit;
@@ -22,14 +37,12 @@ export const listNidVerifications = async ({ status, page = 1, limit = 20 }) => 
 
   const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
 
-  // Get total count
   const countRes = await query(
     `SELECT COUNT(*) FROM nid_verifications nv ${whereSql}`,
     params
   );
   const total = parseInt(countRes.rows[0].count, 10);
 
-  // Get records with user info
   const listParams = [...params, limit, offset];
   const listSql = `
     SELECT 
@@ -38,14 +51,19 @@ export const listNidVerifications = async ({ status, page = 1, limit = 20 }) => 
       u.full_name AS mechanic_name,
       u.phone AS mechanic_phone,
       mp.garage_name,
+      mp.vehicle_types,
+      mp.experience_years,
+      nv.nid_number_encrypted,
       nv.nid_last4,
       nv.status,
       nv.reject_reason,
       nv.submitted_at,
-      nv.reviewed_at
+      nv.reviewed_at,
+      reviewer.full_name AS reviewer_name
     FROM nid_verifications nv
     JOIN users u ON u.id = nv.mechanic_id
     JOIN mechanic_profiles mp ON mp.user_id = nv.mechanic_id
+    LEFT JOIN admins reviewer ON reviewer.id = nv.reviewed_by
     ${whereSql}
     ORDER BY nv.submitted_at DESC
     LIMIT $${params.length + 1} OFFSET $${params.length + 2}
@@ -53,8 +71,19 @@ export const listNidVerifications = async ({ status, page = 1, limit = 20 }) => 
 
   const { rows } = await query(listSql, listParams);
 
+  const submissions = rows.map((row) => {
+    const nid_number = safeDecryptNid(row.nid_number_encrypted);
+    const vehicle_types = parseVehicleTypes(row.vehicle_types);
+    const { nid_number_encrypted, ...rest } = row;
+    return {
+      ...rest,
+      vehicle_types,
+      nid_number,
+    };
+  });
+
   return {
-    submissions: rows,
+    submissions,
     pagination: {
       total,
       page,
@@ -88,7 +117,7 @@ export const getNidDetail = async (id) => {
     FROM nid_verifications nv
     JOIN users u ON u.id = nv.mechanic_id
     JOIN mechanic_profiles mp ON mp.user_id = nv.mechanic_id
-    LEFT JOIN users reviewer ON reviewer.id = nv.reviewed_by
+    LEFT JOIN admins reviewer ON reviewer.id = nv.reviewed_by
     WHERE nv.id = $1`,
     [id]
   );
@@ -98,28 +127,22 @@ export const getNidDetail = async (id) => {
   }
 
   const submission = rows[0];
-
-  // Decrypt NID number for admin
-  let nidNumber = null;
-  try {
-    nidNumber = decryptAesGcm(submission.nid_number_encrypted, env.NID_ENCRYPTION_KEY);
-  } catch (err) {
-    nidNumber = '***DECRYPTION_ERROR***';
-  }
+  const nidNumber = safeDecryptNid(submission.nid_number_encrypted);
+  const vehicleTypes = parseVehicleTypes(submission.vehicle_types);
 
   delete submission.nid_number_encrypted;
 
   return {
     ...submission,
+    vehicle_types: vehicleTypes,
     nid_number: nidNumber,
   };
 };
 
 /**
- * Resolves and verifies safe file path for NID image (front or back)
- * Prevents path traversal
+ * Downloads NID image (front or back) from private Supabase Storage bucket
  */
-export const getNidImagePath = async (id, side) => {
+export const getNidImageFile = async (id, side) => {
   const column = side === 'front' ? 'front_image_path' : 'back_image_path';
 
   const { rows } = await query(
@@ -131,20 +154,29 @@ export const getNidImagePath = async (id, side) => {
     throw new AppError(404, 'NOT_FOUND', 'NID verification submission not found');
   }
 
-  const relativePath = rows[0].image_path;
-  const fullPath = path.resolve(resolvedStorageDir, relativePath);
+  const objectPath = rows[0].image_path;
 
-  // Path traversal check: must start strictly with resolvedStorageDir
-  const relativeToStorage = path.relative(resolvedStorageDir, fullPath);
-  if (relativeToStorage.startsWith('..') || path.isAbsolute(relativeToStorage)) {
-    throw new AppError(403, 'FORBIDDEN', 'Access denied to file path');
+  if (!objectPath || objectPath.includes('..') || objectPath.startsWith('/')) {
+    throw new AppError(403, 'FORBIDDEN', 'Invalid storage object path');
   }
 
-  if (!fs.existsSync(fullPath)) {
-    throw new AppError(404, 'NOT_FOUND', 'NID image file not found on disk');
+  const { data, error } = await supabase.storage
+    .from(env.SUPABASE_NID_BUCKET)
+    .download(objectPath);
+
+  if (error || !data) {
+    throw new AppError(
+      404,
+      'NOT_FOUND',
+      'NID image file not found in Supabase storage'
+    );
   }
 
-  return fullPath;
+  const buffer = Buffer.from(await data.arrayBuffer());
+  const detected = await fileTypeFromBuffer(buffer).catch(() => null);
+  const contentType = detected?.mime || data.type || 'image/jpeg';
+
+  return { buffer, contentType };
 };
 
 /**
@@ -171,13 +203,14 @@ export const reviewNid = async (id, adminId, { decision, reject_reason }) => {
     }
 
     const { mechanic_id } = updateRes.rows[0];
+    const isAvailableOnDecision = decision === 'approved';
 
-    // Update mechanic profile status
+    // Update mechanic profile status (set online automatically when approved, offline when rejected)
     await client.query(
       `UPDATE mechanic_profiles
-       SET nid_status = $1, is_available = FALSE, updated_at = now()
-       WHERE user_id = $2`,
-      [decision, mechanic_id]
+       SET nid_status = $1, is_available = $2, updated_at = now()
+       WHERE user_id = $3`,
+      [decision, isAvailableOnDecision, mechanic_id]
     );
 
     return {
@@ -192,6 +225,6 @@ export const reviewNid = async (id, adminId, { decision, reject_reason }) => {
 export default {
   listNidVerifications,
   getNidDetail,
-  getNidImagePath,
+  getNidImageFile,
   reviewNid,
 };

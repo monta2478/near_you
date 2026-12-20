@@ -20,6 +20,7 @@ export const Login: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  const [selectedRole, setSelectedRole] = useState<'customer' | 'mechanic'>('customer');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -42,7 +43,11 @@ export const Login: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const user = await login({ phone: phone.trim(), password });
+      const user = await login({
+        phone: phone.trim(),
+        password,
+        role: selectedRole,
+      });
       navigate(getRoleHomePath(user.role), { replace: true });
     } catch (err: any) {
       const message =
@@ -55,7 +60,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dot-grid flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
+    <div className="flex-1 bg-dot-grid flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-4xl">
         <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-xl shadow-slate-900/5 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
           {/* Left Emerald Accent Panel */}
@@ -111,22 +116,45 @@ export const Login: React.FC = () => {
               </p>
             </div>
 
-            {/* Quick Registration Role Tabs */}
-            <div className="grid grid-cols-2 gap-2 p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl mb-6">
-              <Link
-                to="/register/customer"
-                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold text-[#475569] hover:text-[#047857] hover:bg-white transition"
+            {/* Role Selector Toggle */}
+            <div className="mb-6">
+              <span className="block text-xs font-semibold text-[#0F172A] uppercase tracking-wider mb-1.5">
+                Sign In As
+              </span>
+              <div
+                role="tablist"
+                aria-label="Sign in role"
+                className="grid grid-cols-2 gap-2 p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl"
               >
-                <User className="w-3.5 h-3.5" />
-                New Customer
-              </Link>
-              <Link
-                to="/register/mechanic"
-                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold text-[#475569] hover:text-[#047857] hover:bg-white transition"
-              >
-                <Wrench className="w-3.5 h-3.5" />
-                New Mechanic
-              </Link>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedRole === 'customer'}
+                  onClick={() => setSelectedRole('customer')}
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs transition ${
+                    selectedRole === 'customer'
+                      ? 'bg-[#047857] text-white font-bold shadow-sm'
+                      : 'font-semibold text-[#475569] hover:text-[#047857] hover:bg-white'
+                  }`}
+                >
+                  <User className="w-4 h-4" />
+                  Customer
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedRole === 'mechanic'}
+                  onClick={() => setSelectedRole('mechanic')}
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs transition ${
+                    selectedRole === 'mechanic'
+                      ? 'bg-[#047857] text-white font-bold shadow-sm'
+                      : 'font-semibold text-[#475569] hover:text-[#047857] hover:bg-white'
+                  }`}
+                >
+                  <Wrench className="w-4 h-4" />
+                  Mechanic
+                </button>
+              </div>
             </div>
 
             {errorMessage && (
@@ -195,12 +223,16 @@ export const Login: React.FC = () => {
                 disabled={isLoading}
                 className="w-full h-11 bg-[#047857] hover:bg-[#065F46] text-white font-semibold rounded-xl shadow-md shadow-emerald-900/10"
               >
-                {isLoading ? 'Signing in...' : 'Sign In'}
+                {isLoading
+                  ? 'Signing in...'
+                  : selectedRole === 'mechanic'
+                  ? 'Sign In as Mechanic'
+                  : 'Sign In as Customer'}
               </Button>
             </form>
 
             <p className="mt-6 text-center text-xs text-[#475569]">
-              Need emergency help right away?{' '}
+              Don't have an account?{' '}
               <Link
                 to="/register/customer"
                 className="font-semibold text-[#F97316] hover:text-[#EA580C]"

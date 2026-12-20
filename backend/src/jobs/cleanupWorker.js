@@ -10,9 +10,15 @@ let cronTask = null;
  */
 export const runCleanupWorkerCycle = async () => {
   try {
-    // 1. Clean refresh tokens
+    // 1. Clean refresh tokens (users + admins)
     const rtRes = await query(
       `DELETE FROM refresh_tokens
+       WHERE expires_at < (now() - interval '7 days')
+          OR (revoked_at IS NOT NULL AND revoked_at < (now() - interval '7 days'))`
+    );
+
+    const artRes = await query(
+      `DELETE FROM admin_refresh_tokens
        WHERE expires_at < (now() - interval '7 days')
           OR (revoked_at IS NOT NULL AND revoked_at < (now() - interval '7 days'))`
     );
@@ -24,7 +30,7 @@ export const runCleanupWorkerCycle = async () => {
     );
 
     console.log(
-      `[cleanupWorker] Cleaned up ${rtRes.rowCount || 0} refresh tokens and ${prRes.rowCount || 0} password resets.`
+      `[cleanupWorker] Cleaned up ${(rtRes.rowCount || 0) + (artRes.rowCount || 0)} refresh tokens and ${prRes.rowCount || 0} password resets.`
     );
   } catch (err) {
     console.error('[cleanupWorker] Execution error:', err.message);

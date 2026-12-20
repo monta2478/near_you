@@ -5,12 +5,14 @@ import {
   registerLimiter,
   loginIpLimiter,
   loginPhoneLimiter,
+  loginEmailLimiter,
   forgotPasswordIpLimiter,
   forgotPasswordPhoneLimiter,
 } from '../middlewares/rateLimiters.js';
 import {
   registerSchema,
   loginSchema,
+  adminLoginSchema,
   forgotPasswordSchema,
   verifyOtpSchema,
   resetPasswordSchema,
@@ -34,6 +36,15 @@ authRouter.post(
   loginPhoneLimiter,
   validate({ body: loginSchema }),
   authController.login
+);
+
+// POST /api/v1/auth/admin/login
+authRouter.post(
+  '/admin/login',
+  loginIpLimiter,
+  loginEmailLimiter,
+  validate({ body: adminLoginSchema }),
+  authController.adminLogin
 );
 
 // POST /api/v1/auth/refresh

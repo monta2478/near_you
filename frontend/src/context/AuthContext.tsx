@@ -1,13 +1,24 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { authApi, LoginPayload } from '../api/authApi';
-import { getAccessToken, setAccessToken, clearSession } from '../api/axiosClient';
+import { authApi, LoginPayload, AdminLoginPayload } from '../api/authApi';
+import {
+  getAccessToken,
+  setAccessToken,
+  clearSession,
+  refreshSessionSingleFlight,
+} from '../api/axiosClient';
 
 export interface User {
   id: string;
   role: 'customer' | 'mechanic' | 'admin';
   full_name: string;
-  phone: string;
+  phone?: string;
+  email?: string;
   area_id?: number | null;
+  area_name?: string | null;
+  thana_id?: number | null;
+  thana_name?: string | null;
+  district_id?: number | null;
+  district_name?: string | null;
   address_line?: string | null;
   latitude?: number | null;
   longitude?: number | null;
@@ -25,6 +36,7 @@ interface AuthContextType {
   user: User | null;
   isBootstrapping: boolean;
   login: (credentials: LoginPayload) => Promise<User>;
+  adminLogin: (credentials: AdminLoginPayload) => Promise<User>;
   logout: () => Promise<void>;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
 }
@@ -54,11 +66,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
       }
 
-      // Fallback: Attempt silent refresh using httpOnly cookie
+      // Fallback: Attempt single-flight silent refresh using httpOnly cookie
       try {
-        const refreshRes = await authApi.refresh();
-        const { accessToken, user: freshUser } = refreshRes.data.data;
-        setAccessToken(accessToken);
+        const { user: freshUser } = await refreshSessionSingleFlight();
         if (isMounted) {
           setUser(freshUser);
         }
@@ -90,7 +100,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return loggedInUser;
   };
 
+  const adminLogin = async (credentials: AdminLoginPayload): Promise<User> => {
+    const res = await authApi.adminLogin(credentials);
+    const { accessToken, user: loggedInAdmin } = res.data.data;
+    setAccessToken(accessToken);
+    setUser(loggedInAdmin);
+    return loggedInAdmin;
+  };
+
   const logout = async (): Promise<void> => {
+    const wasAdmin = user?.role === 'admin';
     try {
       await authApi.logout();
     } catch {
@@ -98,7 +117,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } finally {
       clearSession();
       setUser(null);
-      window.location.assign('/login');
+      window.location.assign(wasAdmin ? '/admin/login' : '/login');
     }
   };
 
@@ -114,7 +133,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }
 
   return (
-    <AuthContext.Provider value={{ user, isBootstrapping, login, logout, setUser }}>
+    <AuthContext.Provider value={{ user, isBootstrapping, login, adminLogin, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   );

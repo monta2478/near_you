@@ -1,6 +1,6 @@
 import "./App.css";
-import { Link } from "react-router-dom";
-import Header from "./components/header/header";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { Button } from "./components/ui/button";
 import { useAuth } from "./context/AuthContext";
 import { getRoleHomePath } from "./routes/PublicRoute";
@@ -13,7 +13,6 @@ import {
   MapPin,
   Clock,
   ArrowRight,
-  AlertCircle,
   Wrench,
   CheckCircle2,
   PhoneCall,
@@ -39,13 +38,20 @@ const simulatedMechanics = [
 
 function App() {
   const { user } = useAuth();
-  const primaryLink = user ? getRoleHomePath(user.role) : "/register/customer";
-  const mechanicLink = user ? getRoleHomePath(user.role) : "/register/mechanic";
+  const location = useLocation();
+  const registerLink = user ? getRoleHomePath(user.role) : "/register";
+
+  useEffect(() => {
+    if (!location.hash) return;
+    const sectionId = location.hash.slice(1);
+    const frameId = requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [location.hash]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#475569]">
-      <Header />
-
+    <div className="flex-1 flex flex-col bg-[#F8FAFC] text-[#475569]">
       <main className="flex-1">
         {/* Split-Screen Hero with Subtle Dot Texture */}
         <section className="relative overflow-hidden bg-dot-grid border-b border-slate-200">
@@ -79,9 +85,9 @@ function App() {
                   NearYou matches stranded drivers with the nearest NID-verified garage mechanic in real time. Share your pin, set your offered charge, and get direct support fast.
                 </p>
 
-                {/* Dual CTAs */}
-                <div className="flex flex-col sm:flex-row gap-3.5 justify-center lg:justify-start pt-1">
-                  <Link to={primaryLink}>
+                {/* Primary CTA */}
+                <div className="flex justify-center lg:justify-start pt-1">
+                  <Link to="/login" className="w-full sm:w-auto">
                     <Button
                       size="lg"
                       className="w-full sm:w-auto h-12 px-7 text-sm sm:text-base bg-[#047857] hover:bg-[#065F46] text-white font-semibold gap-2 rounded-xl shadow-md shadow-emerald-900/10"
@@ -89,15 +95,6 @@ function App() {
                       <MapPin className="w-4 h-4" />
                       <span>Find Nearby Mechanics</span>
                       <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </Link>
-                  <Link to={primaryLink}>
-                    <Button
-                      size="lg"
-                      className="w-full sm:w-auto h-12 px-7 text-sm sm:text-base bg-[#F97316] hover:bg-[#EA580C] text-white font-semibold gap-2 rounded-xl shadow-md shadow-orange-600/15"
-                    >
-                      <AlertCircle className="w-4 h-4" />
-                      <span>Emergency SOS Request</span>
                     </Button>
                   </Link>
                 </div>
@@ -152,7 +149,7 @@ function App() {
                     <div className="absolute w-52 h-52 rounded-full border border-dashed border-emerald-300/80" />
                     <div className="absolute w-32 h-32 rounded-full border border-emerald-400/50 bg-emerald-50/40" />
 
-                    {/* Center Customer SOS Pin */}
+                    {/* Center Customer Pin */}
                     <div className="relative z-10 flex flex-col items-center">
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F97316] text-white shadow-lg shadow-orange-500/30 ring-4 ring-[#FFF7ED]">
                         <MapPin className="w-5 h-5" />
@@ -215,7 +212,7 @@ function App() {
         </section>
 
         {/* Bento Grid Feature & Services Section */}
-        <section id="services" className="py-16 md:py-20 px-4 sm:px-6 max-w-7xl mx-auto">
+        <section id="services" className="scroll-mt-16 py-16 md:py-20 px-4 sm:px-6 max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#047857] bg-[#ECFDF5] px-3 py-1 rounded-full border border-emerald-200">
@@ -318,7 +315,7 @@ function App() {
         </section>
 
         {/* How It Works Section */}
-        <section id="how-it-works" className="py-14 px-4 sm:px-6 bg-white border-t border-slate-200">
+        <section id="how-it-works" className="scroll-mt-16 py-14 px-4 sm:px-6 bg-white border-t border-slate-200">
           <div className="max-w-7xl mx-auto">
             <div className="bg-[#0F172A] rounded-3xl p-8 sm:p-10 text-white grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
@@ -332,10 +329,10 @@ function App() {
                   Verify your National ID once, toggle yourself online when free, and receive nearest customer offers with transparent service charges.
                 </p>
                 <div className="pt-2 flex flex-wrap gap-3">
-                  <Link to={mechanicLink}>
+                  <Link to={registerLink}>
                     <Button className="bg-[#047857] hover:bg-[#065F46] text-white font-semibold rounded-xl gap-2">
                       <Wrench className="w-4 h-4" />
-                      Join as a Mechanic
+                      Register
                     </Button>
                   </Link>
                   <Link to="/login">
@@ -374,10 +371,6 @@ function App() {
           </div>
         </section>
       </main>
-
-      <footer className="border-t border-slate-200 py-8 px-6 bg-white text-center text-xs sm:text-sm text-[#475569]">
-        <p>© 2026 NearYou — Web-Based Roadside Support Platform. All rights reserved.</p>
-      </footer>
     </div>
   );
 }

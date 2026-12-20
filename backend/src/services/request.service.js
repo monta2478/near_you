@@ -74,7 +74,12 @@ export const createServiceRequest = async (customerId, data) => {
     // Trigger sequential dispatch immediately
     await dispatchNext(newRequest.id);
 
-    return newRequest;
+    const refreshedRes = await query(
+      `SELECT * FROM service_requests WHERE id = $1`,
+      [newRequest.id]
+    );
+
+    return refreshedRes.rows[0] || newRequest;
   } catch (err) {
     if (err.code === '23505' && err.constraint === 'uq_one_open_request_per_customer') {
       throw new AppError(
