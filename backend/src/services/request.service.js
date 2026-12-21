@@ -15,6 +15,7 @@ export const createServiceRequest = async (customerId, data) => {
     latitude,
     longitude,
     area_id,
+    preferred_mechanic_id,
   } = data;
 
   // If coordinates not supplied, copy from customer's profile
@@ -71,8 +72,8 @@ export const createServiceRequest = async (customerId, data) => {
 
     const newRequest = insertRes.rows[0];
 
-    // Trigger sequential dispatch immediately
-    await dispatchNext(newRequest.id);
+    // Trigger sequential dispatch immediately (prioritizing preferred mechanic if chosen)
+    await dispatchNext(newRequest.id, preferred_mechanic_id || null);
 
     const refreshedRes = await query(
       `SELECT * FROM service_requests WHERE id = $1`,
@@ -92,46 +93,86 @@ export const createServiceRequest = async (customerId, data) => {
   }
 };
 
+const formatReviewFields = (row) => {
+  const review = row.review_id
+    ? {
+        id: row.review_id,
+        request_id: row.id,
+        rating: Number(row.review_rating),
+        comment: row.review_comment || null,
+        created_at: row.review_created_at,
+      }
+    : null;
+
+  const formatted = {
+    ...row,
+    mechanic_average_rating:
+      row.mechanic_average_rating !== undefined && row.mechanic_average_rating !== null
+        ? Number(row.mechanic_average_rating)
+        : 0,
+    mechanic_total_reviews:
+      row.mechanic_total_reviews !== undefined && row.mechanic_total_reviews !== null
+        ? Number(row.mechanic_total_reviews)
+        : 0,
+    review,
+  };
+
+  delete formatted.review_id;
+  delete formatted.review_rating;
+  delete formatted.review_comment;
+  delete formatted.review_created_at;
+
+  return formatted;
+};
+
 /**
  * Returns customer's active request (searching or accepted) or most recent final status
- * Includes mechanic name/phone/garage ONLY when status === 'accepted'
+ * Includes mechanic name/phone/garage ONLY when status === 'accepted' (phone never exposed after/before)
  */
 export const getActiveCustomerRequest = async (customerId) => {
-  // First check if open request exists
-  const openRes = await query(
-    `SELECT 
+  const selectSql = `
+    SELECT 
        sr.id, sr.customer_id, sr.mechanic_id, sr.area_id, sr.latitude, sr.longitude,
        sr.vehicle_type, sr.problem_type, sr.description, sr.offered_charge, sr.agreed_charge,
        sr.status, sr.expires_at, sr.created_at, sr.accepted_at, sr.completed_at, sr.cancelled_at,
        sr.cancel_reason,
        u.full_name AS mechanic_name,
        u.phone AS mechanic_phone,
-       mp.garage_name
+       mp.garage_name,
+       mstats.average_rating AS mechanic_average_rating,
+       mstats.total_reviews AS mechanic_total_reviews,
+       rev.id AS review_id,
+       rev.rating AS review_rating,
+       rev.comment AS review_comment,
+       rev.created_at AS review_created_at
      FROM service_requests sr
      LEFT JOIN users u ON u.id = sr.mechanic_id
      LEFT JOIN mechanic_profiles mp ON mp.user_id = sr.mechanic_id
+     LEFT JOIN LATERAL (
+       SELECT
+         COUNT(*)::int AS total_reviews,
+         COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0)::float8 AS average_rating
+       FROM reviews r
+       WHERE r.mechanic_id = sr.mechanic_id
+     ) mstats ON sr.mechanic_id IS NOT NULL
+     LEFT JOIN reviews rev ON rev.request_id = sr.id
+  `;
+
+  // First check if open request exists
+  const openRes = await query(
+    `${selectSql}
      WHERE sr.customer_id = $1 AND sr.status IN ('searching', 'accepted')
      ORDER BY sr.created_at DESC
      LIMIT 1`,
     [customerId]
   );
 
-  let request = openRes.rows.length > 0 ? openRes.rows[0] : null;
+  let rawRequest = openRes.rows.length > 0 ? openRes.rows[0] : null;
 
   // If no open request, get most recent final status (completed, cancelled, expired)
-  if (!request) {
+  if (!rawRequest) {
     const recentRes = await query(
-      `SELECT 
-         sr.id, sr.customer_id, sr.mechanic_id, sr.area_id, sr.latitude, sr.longitude,
-         sr.vehicle_type, sr.problem_type, sr.description, sr.offered_charge, sr.agreed_charge,
-         sr.status, sr.expires_at, sr.created_at, sr.accepted_at, sr.completed_at, sr.cancelled_at,
-         sr.cancel_reason,
-         u.full_name AS mechanic_name,
-         u.phone AS mechanic_phone,
-         mp.garage_name
-       FROM service_requests sr
-       LEFT JOIN users u ON u.id = sr.mechanic_id
-       LEFT JOIN mechanic_profiles mp ON mp.user_id = sr.mechanic_id
+      `${selectSql}
        WHERE sr.customer_id = $1
        ORDER BY sr.created_at DESC
        LIMIT 1`,
@@ -139,19 +180,25 @@ export const getActiveCustomerRequest = async (customerId) => {
     );
 
     if (recentRes.rows.length > 0) {
-      request = recentRes.rows[0];
+      rawRequest = recentRes.rows[0];
     }
   }
 
-  if (!request) {
+  if (!rawRequest) {
     return null;
   }
 
-  // Privacy rule: Only show mechanic phone/name/garage if status === 'accepted'
+  const request = formatReviewFields(rawRequest);
+
+  // Privacy rule: Only show mechanic phone when status === 'accepted'; hide mechanic identity on searching/expired/cancelled
   if (request.status !== 'accepted') {
-    delete request.mechanic_name;
     delete request.mechanic_phone;
-    delete request.garage_name;
+    if (request.status !== 'completed') {
+      delete request.mechanic_name;
+      delete request.garage_name;
+      delete request.mechanic_average_rating;
+      delete request.mechanic_total_reviews;
+    }
   }
 
   return request;
@@ -205,14 +252,28 @@ export const getCustomerHistory = async (customerId, { page = 1, limit = 10 }) =
 
   const { rows } = await query(
     `SELECT 
-       sr.id, sr.vehicle_type, sr.problem_type, sr.description, sr.offered_charge,
+       sr.id, sr.mechanic_id, sr.vehicle_type, sr.problem_type, sr.description, sr.offered_charge,
        sr.agreed_charge, sr.status, sr.created_at, sr.accepted_at, sr.completed_at,
        sr.cancelled_at, sr.cancel_reason,
        u.full_name AS mechanic_name,
-       mp.garage_name
+       mp.garage_name,
+       mstats.average_rating AS mechanic_average_rating,
+       mstats.total_reviews AS mechanic_total_reviews,
+       rev.id AS review_id,
+       rev.rating AS review_rating,
+       rev.comment AS review_comment,
+       rev.created_at AS review_created_at
      FROM service_requests sr
      LEFT JOIN users u ON u.id = sr.mechanic_id
      LEFT JOIN mechanic_profiles mp ON mp.user_id = sr.mechanic_id
+     LEFT JOIN LATERAL (
+       SELECT
+         COUNT(*)::int AS total_reviews,
+         COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0)::float8 AS average_rating
+       FROM reviews r
+       WHERE r.mechanic_id = sr.mechanic_id
+     ) mstats ON sr.mechanic_id IS NOT NULL
+     LEFT JOIN reviews rev ON rev.request_id = sr.id
      WHERE sr.customer_id = $1
      ORDER BY sr.created_at DESC
      LIMIT $2 OFFSET $3`,
@@ -220,7 +281,7 @@ export const getCustomerHistory = async (customerId, { page = 1, limit = 10 }) =
   );
 
   return {
-    requests: rows,
+    requests: rows.map(formatReviewFields),
     pagination: {
       total,
       page,

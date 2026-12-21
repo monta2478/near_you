@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { ServiceRequest, requestApi } from '../../api/requestApi';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import {
+  ReviewModal,
+  RatingBadge,
+  SubmittedReviewBadge,
+} from '../../components/common/ReviewModal';
+import { MechanicReviewsModal } from '../../components/common/MechanicReviewsModal';
 import { Button } from '../../components/ui/button';
 import {
   PhoneCall,
@@ -11,6 +17,7 @@ import {
   AlertTriangle,
   Loader2,
   RefreshCw,
+  Star,
 } from 'lucide-react';
 
 interface ActiveRequestCardProps {
@@ -26,6 +33,8 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
 }) => {
   const [cancelling, setCancelling] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showMechanicReviewsModal, setShowMechanicReviewsModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -111,9 +120,24 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
                 <span className="text-[11px] font-bold text-[#047857] uppercase tracking-wider block">
                   Assigned Mechanic
                 </span>
-                <h4 className="font-display text-lg font-bold text-[#0F172A]">
-                  {request.mechanic_name}
-                </h4>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="font-display text-lg font-bold text-[#0F172A]">
+                    {request.mechanic_name}
+                  </h4>
+                  <RatingBadge
+                    averageRating={request.mechanic_average_rating}
+                    totalReviews={request.mechanic_total_reviews}
+                  />
+                  {request.mechanic_id && (
+                    <button
+                      type="button"
+                      onClick={() => setShowMechanicReviewsModal(true)}
+                      className="text-xs font-semibold text-[#047857] hover:text-[#065F46] underline underline-offset-2"
+                    >
+                      View Reviews
+                    </button>
+                  )}
+                </div>
                 <p className="text-xs text-[#475569] flex items-center gap-1.5 mt-0.5">
                   <Wrench className="w-3.5 h-3.5 text-[#047857]" />
                   {request.garage_name || 'Independent Workshop'}
@@ -161,8 +185,15 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
               </div>
               <h4 className="font-display text-lg font-bold text-[#0F172A]">Assistance Completed!</h4>
               <p className="text-xs sm:text-sm text-[#475569] max-w-sm mx-auto">
-                Your breakdown request was marked as completed by mechanic {request.mechanic_name || ''}.
+                Your breakdown request was marked as completed
+                {request.mechanic_name ? ` by mechanic ${request.mechanic_name}` : ''}.
               </p>
+
+              {request.review && (
+                <div className="max-w-md mx-auto pt-1">
+                  <SubmittedReviewBadge review={request.review} />
+                </div>
+              )}
             </>
           )}
 
@@ -194,7 +225,16 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
             </>
           )}
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            {request.status === 'completed' && !request.review && (
+              <Button
+                type="button"
+                onClick={() => setShowReviewModal(true)}
+                className="bg-[#F97316] hover:bg-[#EA580C] text-white gap-1.5 shadow-sm text-xs rounded-xl font-semibold"
+              >
+                <Star className="w-3.5 h-3.5 fill-white" /> Leave a Review
+              </Button>
+            )}
             <Button
               onClick={onRequestEnded}
               className="bg-[#047857] hover:bg-[#065F46] text-white gap-1.5 shadow-sm text-xs rounded-xl"
@@ -272,6 +312,33 @@ export const ActiveRequestCard: React.FC<ActiveRequestCardProps> = ({
           </div>
         </div>
       )}
+
+      {/* Review Modal */}
+      <ReviewModal
+        isOpen={showReviewModal}
+        requestId={request.id}
+        title="Rate Your Mechanic"
+        subtitle={
+          request.mechanic_name
+            ? `${request.mechanic_name}${request.garage_name ? ` • ${request.garage_name}` : ''}`
+            : `${request.vehicle_type} • ${request.problem_type}`
+        }
+        onClose={() => setShowReviewModal(false)}
+        onSubmitted={() => {
+          setShowReviewModal(false);
+          onRefresh();
+        }}
+      />
+
+      <MechanicReviewsModal
+        isOpen={showMechanicReviewsModal}
+        mechanicId={request.mechanic_id || null}
+        mechanicName={request.mechanic_name || undefined}
+        garageName={request.garage_name}
+        initialAverageRating={request.mechanic_average_rating}
+        initialTotalReviews={request.mechanic_total_reviews}
+        onClose={() => setShowMechanicReviewsModal(false)}
+      />
     </div>
   );
 };

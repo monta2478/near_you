@@ -8,9 +8,10 @@ import { withTransaction, query } from '../config/db.js';
  * Marks the request 'expired' if no eligible mechanic is found.
  *
  * @param {string} requestId
+ * @param {string|null} preferredMechanicId
  * @returns {Promise<any>}
  */
-export const dispatchNext = async (requestId) => {
+export const dispatchNext = async (requestId, preferredMechanicId = null) => {
   const attemptDispatch = async () => {
     return await withTransaction(async (client) => {
       // 1. Lock the service request
@@ -79,7 +80,7 @@ export const dispatchNext = async (requestId) => {
             AND NOT EXISTS (SELECT 1 FROM request_dispatches d2 WHERE d2.mechanic_id = u.id AND d2.status = 'sent' AND d2.expires_at > now())
         ) t
         WHERE distance_km <= $5::float8
-        ORDER BY distance_km ASC
+        ORDER BY (CASE WHEN $6::uuid IS NOT NULL AND mechanic_id = $6::uuid THEN 0 ELSE 1 END) ASC, distance_km ASC
         LIMIT 1`,
         [
           request.latitude,
@@ -87,6 +88,7 @@ export const dispatchNext = async (requestId) => {
           request.vehicle_type,
           requestId,
           env.SEARCH_RADIUS_KM,
+          preferredMechanicId || null,
         ]
       );
 

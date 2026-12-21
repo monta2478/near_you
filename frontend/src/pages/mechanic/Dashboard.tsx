@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { mechanicApi, IncomingDispatch, ActiveJob } from '../../api/mechanicApi';
 import { profileApi, mechanicApi as profileMechanicApi } from '../../api/profileApi';
+import { reviewApi, MechanicReviewsResponse } from '../../api/reviewApi';
 import usePolling from '../../hooks/usePolling';
 import IncomingOfferCard from './IncomingOfferCard';
 import ActiveJobCard from './ActiveJobCard';
 import { Button } from '../../components/ui/button';
 import { NidBanner } from '../../components/common/NidBanner';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { RatingBadge } from '../../components/common/ReviewModal';
 import {
   Wrench,
   Power,
@@ -16,6 +18,7 @@ import {
   AlertCircle,
   Clock,
   Loader2,
+  Star,
 } from 'lucide-react';
 
 export const MechanicDashboard: React.FC = () => {
@@ -29,15 +32,17 @@ export const MechanicDashboard: React.FC = () => {
   const [incomingOffer, setIncomingOffer] = useState<IncomingDispatch | null>(null);
   const [activeJob, setActiveJob] = useState<ActiveJob | null>(null);
   const [nidData, setNidData] = useState<any>(null);
+  const [reviewsData, setReviewsData] = useState<MechanicReviewsResponse | null>(null);
 
   const currentNidStatus = nidData?.nid_status || profile?.nid_status || 'not_submitted';
   const rejectReason = nidData?.verification?.reject_reason;
 
   const syncNidAndProfile = useCallback(async () => {
     try {
-      const [meRes, nidRes] = await Promise.all([
+      const [meRes, nidRes, revRes] = await Promise.all([
         profileApi.getMe(),
         profileMechanicApi.getNidStatus(),
+        user?.id ? reviewApi.getMechanicReviews(user.id).catch(() => null) : Promise.resolve(null),
       ]);
 
       const freshUser = meRes.data.data;
@@ -45,6 +50,10 @@ export const MechanicDashboard: React.FC = () => {
 
       if (freshNid) {
         setNidData(freshNid);
+      }
+
+      if (revRes?.data?.data) {
+        setReviewsData(revRes.data.data);
       }
 
       if (freshUser) {
@@ -56,7 +65,7 @@ export const MechanicDashboard: React.FC = () => {
     } catch {
       // Ignore background sync failure
     }
-  }, [setUser]);
+  }, [setUser, user?.id]);
 
   useEffect(() => {
     syncNidAndProfile();
@@ -203,13 +212,19 @@ export const MechanicDashboard: React.FC = () => {
           {/* Garage Details Card */}
           <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-sm flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 text-[#047857] mb-3">
-                <div className="p-2 rounded-lg bg-[#ECFDF5] border border-emerald-200">
-                  <Wrench className="w-4 h-4" />
+              <div className="flex items-center justify-between gap-2 text-[#047857] mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="p-2 rounded-lg bg-[#ECFDF5] border border-emerald-200">
+                    <Wrench className="w-4 h-4" />
+                  </div>
+                  <h3 className="font-display font-bold text-[#0F172A] text-sm">
+                    Garage Information
+                  </h3>
                 </div>
-                <h3 className="font-display font-bold text-[#0F172A] text-sm">
-                  Garage Information
-                </h3>
+                <RatingBadge
+                  averageRating={reviewsData?.average_rating ?? 0}
+                  totalReviews={reviewsData?.total_reviews ?? 0}
+                />
               </div>
               <p className="font-display text-base font-bold text-[#0F172A]">
                 {profile?.garage_name || 'No Garage Name'}
@@ -291,6 +306,69 @@ export const MechanicDashboard: React.FC = () => {
             <p className="text-xs sm:text-sm text-[#475569] max-w-md mx-auto">
               You are currently online. When drivers break down within 5 km of your workshop, their request will appear here with a 90-second timer.
             </p>
+          </div>
+        )}
+
+        {/* Recent Customer Reviews Card */}
+        {reviewsData && reviewsData.reviews.length > 0 && (
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[#F59E0B]">
+                  <Star className="w-4 h-4 fill-[#F59E0B]" />
+                </div>
+                <div>
+                  <h3 className="font-display font-bold text-[#0F172A] text-sm">
+                    Customer Reviews & Ratings
+                  </h3>
+                  <p className="text-xs text-[#475569]">
+                    Feedback from completed roadside assistance jobs
+                  </p>
+                </div>
+              </div>
+              <RatingBadge
+                averageRating={reviewsData.average_rating}
+                totalReviews={reviewsData.total_reviews}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {reviewsData.reviews.slice(0, 4).map((rev) => (
+                <div
+                  key={rev.id}
+                  className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#0F172A]">
+                      {rev.customer_name || 'Customer'}
+                    </span>
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-3.5 h-3.5 ${
+                            s <= rev.rating
+                              ? 'fill-[#F59E0B] text-[#F59E0B]'
+                              : 'text-slate-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  {rev.comment ? (
+                    <p className="text-xs text-[#475569] italic">"{rev.comment}"</p>
+                  ) : (
+                    <p className="text-[11px] text-slate-400 italic">No written comment</p>
+                  )}
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                    <span className="capitalize">
+                      {rev.vehicle_type ? `${rev.vehicle_type} • ${rev.problem_type}` : ''}
+                    </span>
+                    <span>{new Date(rev.created_at).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </main>

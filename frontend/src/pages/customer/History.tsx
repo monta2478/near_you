@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { requestApi } from '../../api/requestApi';
+import { requestApi, ServiceRequest } from '../../api/requestApi';
+import { ReviewItem } from '../../api/reviewApi';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import {
+  ReviewModal,
+  RatingBadge,
+  SubmittedReviewBadge,
+} from '../../components/common/ReviewModal';
 import { Button } from '../../components/ui/button';
 import {
   ArrowLeft,
@@ -12,15 +18,17 @@ import {
   ChevronRight,
   Loader2,
   AlertCircle,
+  Star,
 } from 'lucide-react';
 
 export const CustomerHistory: React.FC = () => {
-  const [requests, setRequests] = useState<any[]>([]);
+  const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [reviewTarget, setReviewTarget] = useState<ServiceRequest | null>(null);
 
   const fetchHistory = async () => {
     try {
@@ -41,8 +49,15 @@ export const CustomerHistory: React.FC = () => {
     fetchHistory();
   }, [page]);
 
+  const handleReviewSubmitted = (requestId: string, review: ReviewItem) => {
+    setRequests((prev) =>
+      prev.map((item) => (item.id === requestId ? { ...item, review } : item))
+    );
+    setReviewTarget(null);
+  };
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-8 px-4 sm:px-6">
+    <div className="flex-1 bg-[#F8FAFC] py-8 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <Link
@@ -122,19 +137,47 @@ export const CustomerHistory: React.FC = () => {
                         })}
                       </span>
                       {req.mechanic_name && (
-                        <span className="text-[#0F172A] font-medium">
-                          Mechanic: {req.mechanic_name}{' '}
-                          {req.garage_name ? `(${req.garage_name})` : ''}
+                        <span className="text-[#0F172A] font-medium inline-flex flex-wrap items-center gap-2">
+                          <span>
+                            Mechanic: {req.mechanic_name}{' '}
+                            {req.garage_name ? `(${req.garage_name})` : ''}
+                          </span>
+                          {(req.mechanic_total_reviews ?? 0) > 0 && (
+                            <RatingBadge
+                              averageRating={req.mechanic_average_rating}
+                              totalReviews={req.mechanic_total_reviews}
+                            />
+                          )}
                         </span>
                       )}
                     </div>
+
+                    {req.status === 'completed' && req.review && (
+                      <div className="pt-2 max-w-md">
+                        <SubmittedReviewBadge review={req.review} compact />
+                      </div>
+                    )}
                   </div>
 
-                  <div className="text-left sm:text-right sm:self-center shrink-0">
-                    <div className="font-display text-base font-bold text-[#047857]">
-                      ৳{req.agreed_charge || req.offered_charge}
+                  <div className="text-left sm:text-right sm:self-center shrink-0 flex flex-col sm:items-end gap-2">
+                    <div>
+                      <div className="font-display text-base font-bold text-[#047857]">
+                        ৳{req.agreed_charge || req.offered_charge}
+                      </div>
+                      <span className="text-[11px] text-[#475569]">Service Charge</span>
                     </div>
-                    <span className="text-[11px] text-[#475569]">Service Charge</span>
+
+                    {req.status === 'completed' && !req.review && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setReviewTarget(req)}
+                        className="bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold rounded-xl gap-1.5 shadow-xs"
+                      >
+                        <Star className="w-3.5 h-3.5 fill-white" />
+                        Leave a Review
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -170,6 +213,23 @@ export const CustomerHistory: React.FC = () => {
           )}
         </div>
       </div>
+
+      {reviewTarget && (
+        <ReviewModal
+          isOpen={!!reviewTarget}
+          requestId={reviewTarget.id}
+          title="Leave a Review"
+          subtitle={
+            reviewTarget.mechanic_name
+              ? `${reviewTarget.mechanic_name}${
+                  reviewTarget.garage_name ? ` • ${reviewTarget.garage_name}` : ''
+                }`
+              : `${reviewTarget.vehicle_type} • ${reviewTarget.problem_type}`
+          }
+          onClose={() => setReviewTarget(null)}
+          onSubmitted={(review) => handleReviewSubmitted(reviewTarget.id, review)}
+        />
+      )}
     </div>
   );
 };

@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { requestApi } from '../../api/requestApi';
+import { reviewApi, NearbyMechanic } from '../../api/reviewApi';
 import { DhakaThanaSelect } from '../../components/common/DhakaThanaSelect';
+import { MechanicReviewsModal } from '../../components/common/MechanicReviewsModal';
 import { Button } from '../../components/ui/button';
 import {
   Car,
@@ -11,6 +13,10 @@ import {
   DollarSign,
   FileText,
   ArrowRight,
+  Star,
+  Wrench,
+  CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 
 const VEHICLE_TYPES = [
@@ -70,6 +76,12 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
   const [selectedThanaName, setSelectedThanaName] = useState('');
   const [selectedAreaId, setSelectedAreaId] = useState<number | null>(defaultAreaId ?? null);
 
+  // Nearby mechanics search & review modal state
+  const [nearbyMechanics, setNearbyMechanics] = useState<NearbyMechanic[]>([]);
+  const [searchingMechanics, setSearchingMechanics] = useState(false);
+  const [selectedMechanicId, setSelectedMechanicId] = useState<string | null>(null);
+  const [reviewModalMechanic, setReviewModalMechanic] = useState<NearbyMechanic | null>(null);
+
   useEffect(() => {
     if (!manualLocationSet) {
       setCustomLat(
@@ -81,6 +93,35 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
       setSelectedAreaId(defaultAreaId ?? null);
     }
   }, [defaultLat, defaultLng, defaultAreaId, manualLocationSet]);
+
+  const fetchNearbyMechanics = useCallback(async () => {
+    if (!customLat || !customLng) {
+      setNearbyMechanics([]);
+      return;
+    }
+
+    try {
+      setSearchingMechanics(true);
+      const res = await reviewApi.getNearbyMechanics({
+        latitude: Number(customLat),
+        longitude: Number(customLng),
+        vehicle_type: vehicleType,
+      });
+      const list = res.data.data.mechanics || [];
+      setNearbyMechanics(list);
+      setSelectedMechanicId((prev) =>
+        prev && list.some((m) => m.id === prev) ? prev : null
+      );
+    } catch {
+      // Keep form functional even if preview search fails
+    } finally {
+      setSearchingMechanics(false);
+    }
+  }, [customLat, customLng, vehicleType]);
+
+  useEffect(() => {
+    fetchNearbyMechanics();
+  }, [fetchNearbyMechanics]);
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -140,6 +181,7 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
         latitude: Number(finalLat),
         longitude: Number(finalLng),
         area_id: finalAreaId || undefined,
+        preferred_mechanic_id: selectedMechanicId || undefined,
       });
 
       await onRequestCreated();
@@ -343,6 +385,133 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
           )}
         </div>
 
+        {/* Nearby Verified Mechanics Search Results */}
+        {customLat && customLng && (
+          <div className="pt-4 border-t border-slate-100 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label className="text-xs font-semibold uppercase tracking-wider text-[#0F172A] flex items-center gap-1.5">
+                  <Wrench className="w-4 h-4 text-[#047857]" />
+                  Nearby Available Mechanics ({nearbyMechanics.length})
+                </label>
+                <p className="text-[11px] text-[#475569] mt-0.5">
+                  Inspect ratings &amp; customer reviews or optionally choose a preferred workshop.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={fetchNearbyMechanics}
+                disabled={searchingMechanics}
+                className="text-xs text-[#047857] hover:bg-[#ECFDF5] rounded-xl gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${searchingMechanics ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+            </div>
+
+            {searchingMechanics && nearbyMechanics.length === 0 ? (
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center gap-2 text-xs text-[#475569]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#047857]" />
+                <span>Searching nearby verified mechanics...</span>
+              </div>
+            ) : nearbyMechanics.length === 0 ? (
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569]">
+                No online mechanics supporting <span className="font-semibold capitalize">{vehicleType}</span> were found within 5 km right now. You can still submit to auto-match as soon as one comes online or switch your area.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {nearbyMechanics.map((mech) => {
+                  const isSelected = selectedMechanicId === mech.id;
+                  return (
+                    <div
+                      key={mech.id}
+                      className={`p-4 rounded-xl border transition flex flex-col justify-between gap-3 ${
+                        isSelected
+                          ? 'border-[#047857] bg-[#ECFDF5]/60 ring-1 ring-[#047857]'
+                          : 'border-[#E2E8F0] bg-[#F8FAFC]/60 hover:border-emerald-300'
+                      }`}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                              {mech.garage_name || mech.full_name}
+                            </h4>
+                            <p className="text-xs text-[#475569]">
+                              {mech.full_name} • {mech.experience_years} yrs exp
+                              {mech.area_name ? ` • ${mech.area_name}` : ''}
+                            </p>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-[#0F172A] shrink-0">
+                            {mech.distance_km.toFixed(1)} km
+                          </span>
+                        </div>
+
+                        {/* Rating & Clickable View Reviews */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          {mech.total_reviews > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setReviewModalMechanic(mech)}
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition"
+                            >
+                              <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+                              <span>{Number(mech.average_rating).toFixed(1)}</span>
+                              <span className="font-normal text-amber-700">
+                                ({mech.total_reviews} {mech.total_reviews === 1 ? 'review' : 'reviews'})
+                              </span>
+                            </button>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs text-[#475569]">
+                              <Star className="w-3.5 h-3.5 text-slate-300" />
+                              No reviews yet
+                            </span>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setReviewModalMechanic(mech)}
+                            className="text-xs font-semibold text-[#047857] hover:text-[#065F46] underline underline-offset-2"
+                          >
+                            View Reviews
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end pt-2 border-t border-slate-200/70">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isSelected ? 'default' : 'outline'}
+                          onClick={() =>
+                            setSelectedMechanicId(isSelected ? null : mech.id)
+                          }
+                          className={`text-xs rounded-xl gap-1.5 ${
+                            isSelected
+                              ? 'bg-[#047857] hover:bg-[#065F46] text-white'
+                              : 'border-emerald-200 text-[#047857] hover:bg-[#ECFDF5]'
+                          }`}
+                        >
+                          {isSelected ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Selected (Priority)
+                            </>
+                          ) : (
+                            'Select Mechanic'
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Submit */}
         <div className="pt-4 flex justify-end">
           <Button
@@ -354,13 +523,27 @@ export const NewRequestForm: React.FC<NewRequestFormProps> = ({
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <>
-                <span>Dispatch Nearest Mechanic</span>
+                <span>
+                  {selectedMechanicId
+                    ? 'Request Selected Mechanic'
+                    : 'Dispatch Nearest Mechanic'}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
           </Button>
         </div>
       </form>
+
+      <MechanicReviewsModal
+        isOpen={!!reviewModalMechanic}
+        mechanicId={reviewModalMechanic?.id || null}
+        mechanicName={reviewModalMechanic?.full_name}
+        garageName={reviewModalMechanic?.garage_name}
+        initialAverageRating={reviewModalMechanic?.average_rating}
+        initialTotalReviews={reviewModalMechanic?.total_reviews}
+        onClose={() => setReviewModalMechanic(null)}
+      />
     </div>
   );
 };

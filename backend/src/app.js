@@ -13,6 +13,8 @@ import { meRouter } from './routes/me.routes.js';
 import { mechanicRouter } from './routes/mechanic.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { requestsRouter } from './routes/requests.routes.js';
+import { reviewsRouter } from './routes/reviews.routes.js';
+import { mechanicsRouter } from './routes/mechanics.routes.js';
 
 export const app = express();
 
@@ -59,6 +61,10 @@ apiRouter.use('/admin', adminRouter);
 
 // Requests router (Phase 7)
 apiRouter.use('/requests', requestsRouter);
+
+// Reviews & public mechanic reviews routers
+apiRouter.use('/reviews', reviewsRouter);
+apiRouter.use('/mechanics', mechanicsRouter);
 
 app.use('/api/v1', apiRouter);
 

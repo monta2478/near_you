@@ -1,4 +1,5 @@
 import { client } from './axiosClient';
+import { ReviewItem } from './reviewApi';
 
 export interface CreateRequestPayload {
   vehicle_type: 'bike' | 'car' | 'cng' | 'microbus' | 'truck' | 'other';
@@ -8,6 +9,7 @@ export interface CreateRequestPayload {
   latitude?: number;
   longitude?: number;
   area_id?: number;
+  preferred_mechanic_id?: string;
 }
 
 export interface ServiceRequest {
@@ -32,6 +34,9 @@ export interface ServiceRequest {
   mechanic_name?: string | null;
   mechanic_phone?: string | null;
   garage_name?: string | null;
+  mechanic_average_rating?: number;
+  mechanic_total_reviews?: number;
+  review?: ReviewItem | null;
 }
 
 export const requestApi = {
